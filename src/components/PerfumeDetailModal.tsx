@@ -113,7 +113,8 @@ export function PerfumeDetailModal({
           <div className="mt-5 flex items-center justify-between gap-4">
             <p className="font-display text-2xl text-ivory">{formatPKR(perfume.prices[size])}</p>
             <button
-              className="inline-flex h-12 items-center justify-center gap-2 bg-gold px-5 text-[10px] font-bold uppercase tracking-[0.13em] text-obsidian transition hover:bg-[#E5C76B]"
+              className="inline-flex h-12 items-center justify-center gap-2 bg-gold px-5 text-[10px] font-bold uppercase tracking-[0.13em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={perfume.in_stock === false}
               onClick={() => {
                 addItem(perfume.id, size);
                 onClose();
@@ -121,7 +122,7 @@ export function PerfumeDetailModal({
               }}
               type="button"
             >
-              <Plus size={15} /> Add to bag
+              <Plus size={15} /> {perfume.in_stock === false ? "Out of Stock" : "Add to bag"}
             </button>
           </div>
         </div>

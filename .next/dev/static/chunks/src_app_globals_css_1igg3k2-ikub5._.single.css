@@ -300,6 +300,10 @@ img, video {
   top: -.25rem;
 }
 
+.bottom-4 {
+  bottom: 1rem;
+}
+
 .bottom-5 {
   bottom: 1.25rem;
 }
@@ -448,6 +452,10 @@ img, video {
 
 .inline-flex {
   display: inline-flex;
+}
+
+.table {
+  display: table;
 }
 
 .grid {
@@ -835,6 +843,10 @@ img, video {
   border-color: #d4af3799;
 }
 
+.border-red-300\/40 {
+  border-color: #fca5a566;
+}
+
 .border-white\/15 {
   border-color: #ffffff26;
 }
@@ -893,6 +905,10 @@ img, video {
 
 .bg-obsidian\/70 {
   background-color: #0b0b0db3;
+}
+
+.bg-obsidian\/80 {
+  background-color: #0b0b0dcc;
 }
 
 .bg-obsidian\/85 {
@@ -1211,6 +1227,11 @@ img, video {
   color: rgb(11 11 13 / var(--tw-text-opacity, 1));
 }
 
+.text-red-200 {
+  --tw-text-opacity: 1;
+  color: rgb(254 202 202 / var(--tw-text-opacity, 1));
+}
+
 .text-red-300 {
   --tw-text-opacity: 1;
   color: rgb(252 165 165 / var(--tw-text-opacity, 1));
@@ -1446,6 +1467,18 @@ button {
 
 .focus\:border-gold\/60:focus {
   border-color: #d4af3799;
+}
+
+.disabled\:cursor-not-allowed:disabled {
+  cursor: not-allowed;
+}
+
+.disabled\:opacity-50:disabled {
+  opacity: .5;
+}
+
+.disabled\:opacity-60:disabled {
+  opacity: .6;
 }
 
 .group:hover .group-hover\:-translate-y-0\.5 {

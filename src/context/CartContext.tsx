@@ -7,16 +7,19 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  useEffect,
   type ReactNode,
 } from "react";
-import { perfumes } from "@/data/perfumes";
-import type { CartItem, SizeOption } from "@/types/perfume";
+import { fetchCatalogProducts } from "@/lib/supabase";
+import { perfumes as fallbackPerfumes } from "@/data/perfumes";
+import type { CartItem, Perfume, SizeOption } from "@/types/perfume";
 
 interface CartContextValue {
   items: CartItem[];
   itemCount: number;
   subtotal: number;
   isCartOpen: boolean;
+  catalog: Perfume[];
   addItem: (perfumeId: string, size: SizeOption) => void;
   removeItem: (perfumeId: string, size: SizeOption) => void;
   updateQuantity: (perfumeId: string, size: SizeOption, quantity: number) => void;
@@ -38,7 +41,6 @@ function isCartItem(value: unknown): value is CartItem {
   const item = value as Record<string, unknown>;
   return (
     typeof item.perfumeId === "string" &&
-    perfumes.some((perfume) => perfume.id === item.perfumeId) &&
     typeof item.size === "string" &&
     sizes.includes(item.size as SizeOption) &&
     typeof item.quantity === "number" &&
@@ -114,6 +116,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     getServerCartSnapshot,
   );
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [catalog, setCatalog] = useState<Perfume[]>(fallbackPerfumes);
+
+  useEffect(() => {
+    let active = true;
+    fetchCatalogProducts().then((products) => {
+      if (active) setCatalog(products);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addItem = useCallback((perfumeId: string, size: SizeOption) => {
     updateCartItems((current) => {
@@ -157,7 +170,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => updateCartItems(() => []), []);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const subtotal = items.reduce((total, item) => {
-    const perfume = perfumes.find((entry) => entry.id === item.perfumeId);
+    const perfume = catalog.find((entry) => entry.id === item.perfumeId);
     return total + (perfume ? perfume.prices[item.size] * item.quantity : 0);
   }, 0);
 
@@ -167,6 +180,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       itemCount,
       subtotal,
       isCartOpen,
+      catalog,
       addItem,
       removeItem,
       updateQuantity,
@@ -179,6 +193,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       itemCount,
       subtotal,
       isCartOpen,
+      catalog,
       addItem,
       removeItem,
       updateQuantity,

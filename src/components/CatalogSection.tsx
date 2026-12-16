@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { PerfumeDetailModal } from "@/components/PerfumeDetailModal";
-import { perfumes } from "@/data/perfumes";
+import { fetchCatalogProducts } from "@/lib/supabase";
 import { useCart } from "@/context/CartContext";
 import { formatPKR } from "@/lib/currency";
 import type {
@@ -19,12 +19,26 @@ const families = ["All", "Oud", "Woody", "Oriental", "Fresh", "Floral"] as const
 const sizes: SizeOption[] = ["50ml", "100ml", "12ml Attar"];
 
 export function CatalogSection() {
+  const [perfumes, setPerfumes] = useState<Perfume[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [family, setFamily] = useState<(typeof families)[number]>("All");
   const [search, setSearch] = useState("");
   const [selectedSizes, setSelectedSizes] = useState<Record<string, SizeOption>>({});
   const [selectedPerfume, setSelectedPerfume] = useState<Perfume | null>(null);
   const { addItem, openCart } = useCart();
+
+  useEffect(() => {
+    let active = true;
+    fetchCatalogProducts().then((products) => {
+      if (!active) return;
+      setPerfumes(products);
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visiblePerfumes = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -48,7 +62,7 @@ export function CatalogSection() {
         .toLowerCase();
       return matchesCategory && matchesFamily && searchable.includes(query);
     });
-  }, [category, family, search]);
+  }, [category, family, search, perfumes]);
 
   const chooseSize = (perfumeId: string, size: SizeOption) => {
     setSelectedSizes((current) => ({ ...current, [perfumeId]: size }));
@@ -136,7 +150,11 @@ export function CatalogSection() {
         </span>
       </div>
 
-      {visiblePerfumes.length > 0 ? (
+      {isLoading ? (
+        <div className="border border-border bg-surface px-6 py-16 text-center">
+          <p className="font-display text-3xl text-ivory">Loading the collection</p>
+        </div>
+      ) : visiblePerfumes.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {visiblePerfumes.map((perfume, index) => {
             const size = selectedSizes[perfume.id] ?? "50ml";
@@ -154,6 +172,11 @@ export function CatalogSection() {
                   {perfume.featured && (
                     <span className="absolute left-4 top-4 border border-gold/35 bg-obsidian/55 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-gold">
                       Best seller
+                    </span>
+                  )}
+                  {perfume.in_stock === false && (
+                    <span className="absolute bottom-4 left-4 border border-red-300/40 bg-obsidian/80 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-red-200">
+                      Out of Stock
                     </span>
                   )}
                   <span className="absolute right-4 top-4 text-[9px] uppercase tracking-[0.15em] text-white/40">
@@ -209,14 +232,15 @@ export function CatalogSection() {
                   </div>
                   <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
                     <button
-                      className="h-10 bg-gold text-[10px] font-bold uppercase tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B]"
+                      className="h-10 bg-gold text-[10px] font-bold uppercase tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={perfume.in_stock === false}
                       onClick={() => {
                         addItem(perfume.id, size);
                         openCart();
                       }}
                       type="button"
                     >
-                      Add to bag
+                      {perfume.in_stock === false ? "Out of Stock" : "Add to bag"}
                     </button>
                     <button
                       className="h-10 border border-border px-3 text-[10px] uppercase tracking-[0.08em] text-muted transition hover:border-gold/60 hover:text-gold"

@@ -9,9 +9,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { perfumes } from "@/data/perfumes";
 import { useCart } from "@/context/CartContext";
 import { formatPKR } from "@/lib/currency";
+import {
+  formatSupabaseError,
+  isSupabaseConfigured,
+  supabase,
+} from "@/lib/supabase";
 import type { OrderForm } from "@/types/perfume";
 
 const FREE_DELIVERY_THRESHOLD = 4000;
@@ -34,6 +38,7 @@ export function CartDrawer() {
     removeItem,
     updateQuantity,
     clearCart,
+    catalog,
   } = useCart();
   const [form, setForm] = useState<OrderForm>({
     name: "",
@@ -43,6 +48,7 @@ export function CartDrawer() {
     notes: "",
   });
   const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
   useEffect(() => {
@@ -69,11 +75,30 @@ export function CartDrawer() {
     setFormError("");
   };
 
-  const submitOrder = (event: FormEvent<HTMLFormElement>) => {
+  const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
+    const customerName = form.name.trim();
+    const city = form.city.trim();
+    const address = form.address.trim();
+    const notes = form.notes.trim();
     const normalizedPhone = form.phone.replace(/\D/g, "");
+
+    if (!customerName) {
+      setFormError("Enter the customer's full name.");
+      return;
+    }
     if (!/^03\d{9}$/.test(normalizedPhone)) {
       setFormError("Enter a valid Pakistani mobile number, e.g. 0300-1234567.");
+      return;
+    }
+    if (!city) {
+      setFormError("Enter a city for delivery.");
+      return;
+    }
+    if (!address) {
+      setFormError("Enter the full delivery address.");
       return;
     }
     if (items.length === 0) {
@@ -82,16 +107,22 @@ export function CartDrawer() {
     }
 
     const orderLines = items.map((item) => {
-      const perfume = perfumes.find((entry) => entry.id === item.perfumeId);
+      const perfume = catalog.find((entry) => entry.id === item.perfumeId);
       if (!perfume) return "";
       return `• ${perfume.name} (${item.size}) × ${item.quantity} — ${formatPKR(
         perfume.prices[item.size] * item.quantity,
       )}`;
-    });
-    const reference = `ADP-${new Date().getFullYear()}-${Math.random()
-      .toString(36)
-      .slice(2, 6)
-      .toUpperCase()}`;
+    }).filter(Boolean);
+    if (orderLines.length !== items.length) {
+      setFormError("Some cart items could not be matched to the catalog. Refresh and try again.");
+      return;
+    }
+
+    const randomPart =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()
+        : Math.random().toString(36).slice(2, 8).toUpperCase();
+    const reference = `ADP-${new Date().getFullYear()}-${randomPart}`;
     const message = [
       `Assalamu alaikum, I'd like to place order ${reference}.`,
       "",
@@ -101,11 +132,11 @@ export function CartDrawer() {
       `Delivery: ${deliveryFee === 0 ? "Free" : formatPKR(deliveryFee)}`,
       `Total: ${formatPKR(total)}`,
       "",
-      `Name: ${form.name.trim()}`,
+      `Name: ${customerName}`,
       `Phone: ${normalizedPhone}`,
-      `City: ${form.city.trim()}`,
-      `Address: ${form.address.trim()}`,
-      ...(form.notes.trim() ? [`Order notes: ${form.notes.trim()}`] : []),
+      `City: ${city}`,
+      `Address: ${address}`,
+      ...(notes ? [`Order notes: ${notes}`] : []),
       "",
       "Payment: Cash on Delivery",
     ].join("\n");
@@ -116,10 +147,56 @@ export function CartDrawer() {
       message,
     )}`;
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    setConfirmation({ reference, whatsappUrl, total, itemCount, city: form.city.trim() });
-    clearCart();
+    const orderItems = items.map((item) => {
+      const perfume = catalog.find((entry) => entry.id === item.perfumeId);
+      const unitPrice = perfume?.prices[item.size] ?? 0;
+      return {
+        perfume_id: item.perfumeId,
+        name: perfume?.name ?? item.perfumeId,
+        size: item.size,
+        quantity: item.quantity,
+        unit_price_pkr: unitPrice,
+        line_total_pkr: unitPrice * item.quantity,
+      };
+    });
+
+    if (!isSupabaseConfigured || !supabase) {
+      setFormError("Online checkout is unavailable because Supabase is not configured.");
+      return;
+    }
+
+    setIsSubmitting(true);
     setFormError("");
+    const { error } = await supabase
+      .from("orders")
+      .insert(
+        {
+          order_ref: reference,
+          customer_name: customerName,
+          phone: normalizedPhone,
+          city,
+          address,
+          notes,
+          items: orderItems,
+          subtotal_pkr: subtotal,
+          delivery_pkr: deliveryFee,
+          total_pkr: total,
+        },
+        { defaultToNull: false },
+      );
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error(
+        `Unable to save order. ${formatSupabaseError(error)}`,
+      );
+      setFormError("We couldn't save your order. Please try again; your bag has not been cleared.");
+      return;
+    }
+
+    clearCart();
+    setConfirmation({ reference, whatsappUrl, total, itemCount, city });
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   if (!isCartOpen) return null;
@@ -218,7 +295,7 @@ export function CartDrawer() {
             <>
               <div className="space-y-4">
                 {items.map((item) => {
-                  const perfume = perfumes.find(
+                  const perfume = catalog.find(
                     (entry) => entry.id === item.perfumeId,
                   );
                   if (!perfume) return null;
@@ -389,10 +466,13 @@ export function CartDrawer() {
                   <p className="text-xs text-red-300" role="alert">{formError}</p>
                 )}
                 <button
-                  className="h-12 w-full bg-gold text-[10px] font-bold uppercase tracking-[0.15em] text-obsidian transition hover:bg-[#E5C76B]"
+                  className="h-12 w-full bg-gold text-[10px] font-bold uppercase tracking-[0.15em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={isSubmitting}
                   type="submit"
                 >
-                  Place COD order · {formatPKR(total)}
+                  {isSubmitting
+                    ? "Saving order..."
+                    : `Place COD order · ${formatPKR(total)}`}
                 </button>
                 <p className="text-center text-[10px] text-muted">
                   No online payment required. Pay when your order arrives.

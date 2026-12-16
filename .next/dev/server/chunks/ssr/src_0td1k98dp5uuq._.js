@@ -13,9 +13,9 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$re
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$shopping$2d$bag$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__ShoppingBag$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/shopping-bag.js [app-ssr] (ecmascript) <export default as ShoppingBag>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$trash$2d$2$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__Trash2$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/trash-2.js [app-ssr] (ecmascript) <export default as Trash2>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$x$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__X$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/x.js [app-ssr] (ecmascript) <export default as X>");
-var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/data/perfumes.ts [app-ssr] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/context/CartContext.tsx [app-ssr] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/currency.ts [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/supabase.ts [app-ssr] (ecmascript)");
 "use client";
 ;
 ;
@@ -26,7 +26,7 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts
 const FREE_DELIVERY_THRESHOLD = 4000;
 const DELIVERY_FEE = 250;
 function CartDrawer() {
-    const { items, subtotal, isCartOpen, closeCart, removeItem, updateQuantity, clearCart } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useCart"])();
+    const { items, subtotal, isCartOpen, closeCart, removeItem, updateQuantity, clearCart, catalog } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useCart"])();
     const [form, setForm] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])({
         name: "",
         phone: "",
@@ -35,6 +35,7 @@ function CartDrawer() {
         notes: ""
     });
     const [formError, setFormError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])("");
+    const [isSubmitting, setIsSubmitting] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(false);
     const [confirmation, setConfirmation] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(null);
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
         if (!isCartOpen) return;
@@ -62,11 +63,28 @@ function CartDrawer() {
             }));
         setFormError("");
     };
-    const submitOrder = (event)=>{
+    const submitOrder = async (event)=>{
         event.preventDefault();
+        if (isSubmitting) return;
+        const customerName = form.name.trim();
+        const city = form.city.trim();
+        const address = form.address.trim();
+        const notes = form.notes.trim();
         const normalizedPhone = form.phone.replace(/\D/g, "");
+        if (!customerName) {
+            setFormError("Enter the customer's full name.");
+            return;
+        }
         if (!/^03\d{9}$/.test(normalizedPhone)) {
             setFormError("Enter a valid Pakistani mobile number, e.g. 0300-1234567.");
+            return;
+        }
+        if (!city) {
+            setFormError("Enter a city for delivery.");
+            return;
+        }
+        if (!address) {
+            setFormError("Enter the full delivery address.");
             return;
         }
         if (items.length === 0) {
@@ -74,11 +92,16 @@ function CartDrawer() {
             return;
         }
         const orderLines = items.map((item)=>{
-            const perfume = __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["perfumes"].find((entry)=>entry.id === item.perfumeId);
+            const perfume = catalog.find((entry)=>entry.id === item.perfumeId);
             if (!perfume) return "";
             return `• ${perfume.name} (${item.size}) × ${item.quantity} — ${(0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(perfume.prices[item.size] * item.quantity)}`;
-        });
-        const reference = `ADP-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+        }).filter(Boolean);
+        if (orderLines.length !== items.length) {
+            setFormError("Some cart items could not be matched to the catalog. Refresh and try again.");
+            return;
+        }
+        const randomPart = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase() : Math.random().toString(36).slice(2, 8).toUpperCase();
+        const reference = `ADP-${new Date().getFullYear()}-${randomPart}`;
         const message = [
             `Assalamu alaikum, I'd like to place order ${reference}.`,
             "",
@@ -88,28 +111,65 @@ function CartDrawer() {
             `Delivery: ${deliveryFee === 0 ? "Free" : (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(deliveryFee)}`,
             `Total: ${(0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(total)}`,
             "",
-            `Name: ${form.name.trim()}`,
+            `Name: ${customerName}`,
             `Phone: ${normalizedPhone}`,
-            `City: ${form.city.trim()}`,
-            `Address: ${form.address.trim()}`,
-            ...form.notes.trim() ? [
-                `Order notes: ${form.notes.trim()}`
+            `City: ${city}`,
+            `Address: ${address}`,
+            ...notes ? [
+                `Order notes: ${notes}`
             ] : [],
             "",
             "Payment: Cash on Delivery"
         ].join("\n");
-        const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "923000000000").replace(/\D/g, "");
+        const whatsappNumber = (("TURBOPACK compile-time value", "923009126212") || "923000000000").replace(/\D/g, "");
         const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-        window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+        const orderItems = items.map((item)=>{
+            const perfume = catalog.find((entry)=>entry.id === item.perfumeId);
+            const unitPrice = perfume?.prices[item.size] ?? 0;
+            return {
+                perfume_id: item.perfumeId,
+                name: perfume?.name ?? item.perfumeId,
+                size: item.size,
+                quantity: item.quantity,
+                unit_price_pkr: unitPrice,
+                line_total_pkr: unitPrice * item.quantity
+            };
+        });
+        if (!__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["isSupabaseConfigured"] || !__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["supabase"]) {
+            setFormError("Online checkout is unavailable because Supabase is not configured.");
+            return;
+        }
+        setIsSubmitting(true);
+        setFormError("");
+        const { error } = await __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["supabase"].from("orders").insert({
+            order_ref: reference,
+            customer_name: customerName,
+            phone: normalizedPhone,
+            city,
+            address,
+            notes,
+            items: orderItems,
+            subtotal_pkr: subtotal,
+            delivery_pkr: deliveryFee,
+            total_pkr: total
+        }, {
+            defaultToNull: false
+        });
+        setIsSubmitting(false);
+        if (error) {
+            console.error(`Unable to save order. ${(0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatSupabaseError"])(error)}`);
+            setFormError("We couldn't save your order. Please try again; your bag has not been cleared.");
+            return;
+        }
+        clearCart();
         setConfirmation({
             reference,
             whatsappUrl,
             total,
             itemCount,
-            city: form.city.trim()
+            city
         });
-        clearCart();
-        setFormError("");
+        window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     };
     if (!isCartOpen) return null;
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -133,7 +193,7 @@ function CartDrawer() {
                                     size: 18
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                    lineNumber: 141,
+                                    lineNumber: 218,
                                     columnNumber: 13
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -141,7 +201,7 @@ function CartDrawer() {
                                     children: "Your bag"
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                    lineNumber: 142,
+                                    lineNumber: 219,
                                     columnNumber: 13
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -153,13 +213,13 @@ function CartDrawer() {
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                    lineNumber: 143,
+                                    lineNumber: 220,
                                     columnNumber: 13
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/components/CartDrawer.tsx",
-                            lineNumber: 140,
+                            lineNumber: 217,
                             columnNumber: 11
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -171,18 +231,18 @@ function CartDrawer() {
                                 size: 19
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 151,
+                                lineNumber: 228,
                                 columnNumber: 13
                             }, this)
                         }, void 0, false, {
                             fileName: "[project]/src/components/CartDrawer.tsx",
-                            lineNumber: 145,
+                            lineNumber: 222,
                             columnNumber: 11
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/src/components/CartDrawer.tsx",
-                    lineNumber: 139,
+                    lineNumber: 216,
                     columnNumber: 9
                 }, this),
                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -196,12 +256,12 @@ function CartDrawer() {
                                     size: 27
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                    lineNumber: 159,
+                                    lineNumber: 236,
                                     columnNumber: 17
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 158,
+                                lineNumber: 235,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -209,7 +269,7 @@ function CartDrawer() {
                                 children: "Order received"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 161,
+                                lineNumber: 238,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("h3", {
@@ -217,7 +277,7 @@ function CartDrawer() {
                                 children: "Shukriya"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 162,
+                                lineNumber: 239,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -229,7 +289,7 @@ function CartDrawer() {
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 163,
+                                lineNumber: 240,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -243,7 +303,7 @@ function CartDrawer() {
                                                 children: "Reference"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 169,
+                                                lineNumber: 246,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -251,13 +311,13 @@ function CartDrawer() {
                                                 children: confirmation.reference
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 170,
+                                                lineNumber: 247,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 168,
+                                        lineNumber: 245,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -268,20 +328,20 @@ function CartDrawer() {
                                                 children: "Items"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 173,
+                                                lineNumber: 250,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: confirmation.itemCount
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 174,
+                                                lineNumber: 251,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 172,
+                                        lineNumber: 249,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -292,26 +352,26 @@ function CartDrawer() {
                                                 children: "Order total"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 177,
+                                                lineNumber: 254,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(confirmation.total)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 178,
+                                                lineNumber: 255,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 176,
+                                        lineNumber: 253,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 167,
+                                lineNumber: 244,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("a", {
@@ -322,7 +382,7 @@ function CartDrawer() {
                                 children: "Continue to WhatsApp"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 181,
+                                lineNumber: 258,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -335,13 +395,13 @@ function CartDrawer() {
                                 children: "Continue browsing"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 189,
+                                lineNumber: 266,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CartDrawer.tsx",
-                        lineNumber: 157,
+                        lineNumber: 234,
                         columnNumber: 13
                     }, this) : items.length === 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                         className: "flex min-h-full flex-col items-center justify-center text-center",
@@ -352,12 +412,12 @@ function CartDrawer() {
                                     size: 23
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                    lineNumber: 203,
+                                    lineNumber: 280,
                                     columnNumber: 17
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 202,
+                                lineNumber: 279,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("h3", {
@@ -365,7 +425,7 @@ function CartDrawer() {
                                 children: "Your bag is waiting"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 205,
+                                lineNumber: 282,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -373,7 +433,7 @@ function CartDrawer() {
                                 children: "Find a fragrance that feels like you."
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 206,
+                                lineNumber: 283,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("a", {
@@ -383,20 +443,20 @@ function CartDrawer() {
                                 children: "Explore the collection"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 209,
+                                lineNumber: 286,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CartDrawer.tsx",
-                        lineNumber: 201,
+                        lineNumber: 278,
                         columnNumber: 13
                     }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Fragment"], {
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "space-y-4",
                                 children: items.map((item)=>{
-                                    const perfume = __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["perfumes"].find((entry)=>entry.id === item.perfumeId);
+                                    const perfume = catalog.find((entry)=>entry.id === item.perfumeId);
                                     if (!perfume) return null;
                                     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("article", {
                                         className: "flex gap-4 border-b border-border pb-4",
@@ -414,12 +474,12 @@ function CartDrawer() {
                                                     }
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                                    lineNumber: 236,
+                                                    lineNumber: 313,
                                                     columnNumber: 25
                                                 }, this)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 230,
+                                                lineNumber: 307,
                                                 columnNumber: 23
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -435,7 +495,7 @@ function CartDrawer() {
                                                                         children: perfume.name
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                        lineNumber: 247,
+                                                                        lineNumber: 324,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -447,13 +507,13 @@ function CartDrawer() {
                                                                         ]
                                                                     }, void 0, true, {
                                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                        lineNumber: 248,
+                                                                        lineNumber: 325,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                lineNumber: 246,
+                                                                lineNumber: 323,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -465,18 +525,18 @@ function CartDrawer() {
                                                                     size: 15
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                    lineNumber: 258,
+                                                                    lineNumber: 335,
                                                                     columnNumber: 29
                                                                 }, this)
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                lineNumber: 252,
+                                                                lineNumber: 329,
                                                                 columnNumber: 27
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 245,
+                                                        lineNumber: 322,
                                                         columnNumber: 25
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -494,12 +554,12 @@ function CartDrawer() {
                                                                             size: 12
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                            lineNumber: 275,
+                                                                            lineNumber: 352,
                                                                             columnNumber: 31
                                                                         }, this)
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                        lineNumber: 263,
+                                                                        lineNumber: 340,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -507,7 +567,7 @@ function CartDrawer() {
                                                                         children: item.quantity
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                        lineNumber: 277,
+                                                                        lineNumber: 354,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -519,18 +579,18 @@ function CartDrawer() {
                                                                             size: 12
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                            lineNumber: 290,
+                                                                            lineNumber: 367,
                                                                             columnNumber: 31
                                                                         }, this)
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                        lineNumber: 278,
+                                                                        lineNumber: 355,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                lineNumber: 262,
+                                                                lineNumber: 339,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -538,31 +598,31 @@ function CartDrawer() {
                                                                 children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(perfume.prices[item.size] * item.quantity)
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                                lineNumber: 293,
+                                                                lineNumber: 370,
                                                                 columnNumber: 27
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 261,
+                                                        lineNumber: 338,
                                                         columnNumber: 25
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 244,
+                                                lineNumber: 321,
                                                 columnNumber: 23
                                             }, this)
                                         ]
                                     }, `${item.perfumeId}-${item.size}`, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 226,
+                                        lineNumber: 303,
                                         columnNumber: 21
                                     }, this);
                                 })
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 219,
+                                lineNumber: 296,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -575,20 +635,20 @@ function CartDrawer() {
                                                 children: "Subtotal"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 303,
+                                                lineNumber: 380,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(subtotal)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 304,
+                                                lineNumber: 381,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 302,
+                                        lineNumber: 379,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -598,20 +658,20 @@ function CartDrawer() {
                                                 children: "Delivery"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 307,
+                                                lineNumber: 384,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: deliveryFee === 0 ? "Free" : (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(deliveryFee)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 308,
+                                                lineNumber: 385,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 306,
+                                        lineNumber: 383,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -621,20 +681,20 @@ function CartDrawer() {
                                                 children: "Total"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 311,
+                                                lineNumber: 388,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(total)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 312,
+                                                lineNumber: 389,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 310,
+                                        lineNumber: 387,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -642,13 +702,13 @@ function CartDrawer() {
                                         children: subtotal >= FREE_DELIVERY_THRESHOLD ? "Your order qualifies for free delivery." : `Free delivery on orders above ${(0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(FREE_DELIVERY_THRESHOLD)}.`
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 314,
+                                        lineNumber: 391,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 301,
+                                lineNumber: 378,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -663,7 +723,7 @@ function CartDrawer() {
                                                 children: "Cash on Delivery"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 325,
+                                                lineNumber: 402,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -671,13 +731,13 @@ function CartDrawer() {
                                                 children: "Share your delivery details to place your order on WhatsApp."
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 328,
+                                                lineNumber: 405,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 324,
+                                        lineNumber: 401,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
@@ -686,7 +746,7 @@ function CartDrawer() {
                                         children: "Customer name"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 332,
+                                        lineNumber: 409,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -699,7 +759,7 @@ function CartDrawer() {
                                         value: form.name
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 333,
+                                        lineNumber: 410,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -713,7 +773,7 @@ function CartDrawer() {
                                                         children: "Phone number"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 344,
+                                                        lineNumber: 421,
                                                         columnNumber: 21
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -728,13 +788,13 @@ function CartDrawer() {
                                                         value: form.phone
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 345,
+                                                        lineNumber: 422,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 343,
+                                                lineNumber: 420,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -745,7 +805,7 @@ function CartDrawer() {
                                                         children: "City"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 358,
+                                                        lineNumber: 435,
                                                         columnNumber: 21
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -758,19 +818,19 @@ function CartDrawer() {
                                                         value: form.city
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                                        lineNumber: 359,
+                                                        lineNumber: 436,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                                lineNumber: 357,
+                                                lineNumber: 434,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 342,
+                                        lineNumber: 419,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
@@ -779,7 +839,7 @@ function CartDrawer() {
                                         children: "Full delivery address"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 370,
+                                        lineNumber: 447,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -792,7 +852,7 @@ function CartDrawer() {
                                         value: form.address
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 371,
+                                        lineNumber: 448,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
@@ -801,7 +861,7 @@ function CartDrawer() {
                                         children: "Optional order notes"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 380,
+                                        lineNumber: 457,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -812,7 +872,7 @@ function CartDrawer() {
                                         value: form.notes
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 381,
+                                        lineNumber: 458,
                                         columnNumber: 17
                                     }, this),
                                     formError && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -821,19 +881,17 @@ function CartDrawer() {
                                         children: formError
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 389,
+                                        lineNumber: 466,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
-                                        className: "h-12 w-full bg-gold text-[10px] font-bold uppercase tracking-[0.15em] text-obsidian transition hover:bg-[#E5C76B]",
+                                        className: "h-12 w-full bg-gold text-[10px] font-bold uppercase tracking-[0.15em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-60",
+                                        disabled: isSubmitting,
                                         type: "submit",
-                                        children: [
-                                            "Place COD order · ",
-                                            (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(total)
-                                        ]
-                                    }, void 0, true, {
+                                        children: isSubmitting ? "Saving order..." : `Place COD order · ${(0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(total)}`
+                                    }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 391,
+                                        lineNumber: 468,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -841,35 +899,35 @@ function CartDrawer() {
                                         children: "No online payment required. Pay when your order arrives."
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CartDrawer.tsx",
-                                        lineNumber: 397,
+                                        lineNumber: 477,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CartDrawer.tsx",
-                                lineNumber: 323,
+                                lineNumber: 400,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CartDrawer.tsx",
-                        lineNumber: 218,
+                        lineNumber: 295,
                         columnNumber: 13
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/src/components/CartDrawer.tsx",
-                    lineNumber: 155,
+                    lineNumber: 232,
                     columnNumber: 9
                 }, this)
             ]
         }, void 0, true, {
             fileName: "[project]/src/components/CartDrawer.tsx",
-            lineNumber: 132,
+            lineNumber: 209,
             columnNumber: 7
         }, this)
     }, void 0, false, {
         fileName: "[project]/src/components/CartDrawer.tsx",
-        lineNumber: 128,
+        lineNumber: 205,
         columnNumber: 5
     }, this);
 }
@@ -887,7 +945,7 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$re
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$sparkles$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__Sparkles$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/sparkles.js [app-ssr] (ecmascript) <export default as Sparkles>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$PerfumeBottle$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/PerfumeBottle.tsx [app-ssr] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$PerfumeDetailModal$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/PerfumeDetailModal.tsx [app-ssr] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/data/perfumes.ts [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/supabase.ts [app-ssr] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/context/CartContext.tsx [app-ssr] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/currency.ts [app-ssr] (ecmascript)");
 "use client";
@@ -920,15 +978,28 @@ const sizes = [
     "12ml Attar"
 ];
 function CatalogSection() {
+    const [perfumes, setPerfumes] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])([]);
+    const [isLoading, setIsLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(true);
     const [category, setCategory] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])("All");
     const [family, setFamily] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])("All");
     const [search, setSearch] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])("");
     const [selectedSizes, setSelectedSizes] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])({});
     const [selectedPerfume, setSelectedPerfume] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(null);
     const { addItem, openCart } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$CartContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useCart"])();
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        let active = true;
+        (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$supabase$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["fetchCatalogProducts"])().then((products)=>{
+            if (!active) return;
+            setPerfumes(products);
+            setIsLoading(false);
+        });
+        return ()=>{
+            active = false;
+        };
+    }, []);
     const visiblePerfumes = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useMemo"])(()=>{
         const query = search.trim().toLowerCase();
-        return __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["perfumes"].filter((perfume)=>{
+        return perfumes.filter((perfume)=>{
             const matchesCategory = category === "All" || category === "Attar" && perfume.prices["12ml Attar"] > 0 || perfume.category === category;
             const matchesFamily = family === "All" || perfume.family === family;
             const searchable = [
@@ -945,7 +1016,8 @@ function CatalogSection() {
     }, [
         category,
         family,
-        search
+        search,
+        perfumes
     ]);
     const chooseSize = (perfumeId, size)=>{
         setSelectedSizes((current)=>({
@@ -967,7 +1039,7 @@ function CatalogSection() {
                                 children: "Find your signature"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 61,
+                                lineNumber: 75,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -975,7 +1047,7 @@ function CatalogSection() {
                                 children: "The collection"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 62,
+                                lineNumber: 76,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -983,13 +1055,13 @@ function CatalogSection() {
                                 children: "Distinctive compositions, each with a story on the skin. Find the notes that feel like you."
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 65,
+                                lineNumber: 79,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 60,
+                        lineNumber: 74,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
@@ -1001,7 +1073,7 @@ function CatalogSection() {
                                 size: 17
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 71,
+                                lineNumber: 85,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1013,19 +1085,19 @@ function CatalogSection() {
                                 value: search
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 72,
+                                lineNumber: 86,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 70,
+                        lineNumber: 84,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 59,
+                lineNumber: 73,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1039,7 +1111,7 @@ function CatalogSection() {
                                 children: "Shop by"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 85,
+                                lineNumber: 99,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1053,18 +1125,18 @@ function CatalogSection() {
                                         children: item
                                     }, item, false, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 90,
+                                        lineNumber: 104,
                                         columnNumber: 15
                                     }, this))
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 88,
+                                lineNumber: 102,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 84,
+                        lineNumber: 98,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1075,7 +1147,7 @@ function CatalogSection() {
                                 children: "Fragrance"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 107,
+                                lineNumber: 121,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1089,24 +1161,24 @@ function CatalogSection() {
                                         children: item
                                     }, item, false, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 112,
+                                        lineNumber: 126,
                                         columnNumber: 15
                                     }, this))
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 110,
+                                lineNumber: 124,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 106,
+                        lineNumber: 120,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 83,
+                lineNumber: 97,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1122,7 +1194,7 @@ function CatalogSection() {
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 131,
+                        lineNumber: 145,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1132,23 +1204,37 @@ function CatalogSection() {
                                 size: 13
                             }, void 0, false, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 135,
+                                lineNumber: 149,
                                 columnNumber: 11
                             }, this),
                             " Crafted in Karachi"
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 134,
+                        lineNumber: 148,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 130,
+                lineNumber: 144,
                 columnNumber: 7
             }, this),
-            visiblePerfumes.length > 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+            isLoading ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                className: "border border-border bg-surface px-6 py-16 text-center",
+                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                    className: "font-display text-3xl text-ivory",
+                    children: "Loading the collection"
+                }, void 0, false, {
+                    fileName: "[project]/src/components/CatalogSection.tsx",
+                    lineNumber: 155,
+                    columnNumber: 11
+                }, this)
+            }, void 0, false, {
+                fileName: "[project]/src/components/CatalogSection.tsx",
+                lineNumber: 154,
+                columnNumber: 9
+            }, this) : visiblePerfumes.length > 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                 className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4",
                 children: visiblePerfumes.map((perfume, index)=>{
                     const size = selectedSizes[perfume.id] ?? "50ml";
@@ -1166,7 +1252,15 @@ function CatalogSection() {
                                         children: "Best seller"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 155,
+                                        lineNumber: 173,
+                                        columnNumber: 21
+                                    }, this),
+                                    perfume.in_stock === false && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                        className: "absolute bottom-4 left-4 border border-red-300/40 bg-obsidian/80 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-red-200",
+                                        children: "Out of Stock"
+                                    }, void 0, false, {
+                                        fileName: "[project]/src/components/CatalogSection.tsx",
+                                        lineNumber: 178,
                                         columnNumber: 21
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1177,7 +1271,7 @@ function CatalogSection() {
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 159,
+                                        lineNumber: 182,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$PerfumeBottle$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["PerfumeBottle"], {
@@ -1186,13 +1280,13 @@ function CatalogSection() {
                                         id: `card-${perfume.id}`
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 162,
+                                        lineNumber: 185,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 148,
+                                lineNumber: 166,
                                 columnNumber: 17
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1212,7 +1306,7 @@ function CatalogSection() {
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                                        lineNumber: 171,
+                                                        lineNumber: 194,
                                                         columnNumber: 23
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("h3", {
@@ -1220,7 +1314,7 @@ function CatalogSection() {
                                                         children: perfume.name
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                                        lineNumber: 174,
+                                                        lineNumber: 197,
                                                         columnNumber: 23
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1228,13 +1322,13 @@ function CatalogSection() {
                                                         children: perfume.subtitle
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                                        lineNumber: 177,
+                                                        lineNumber: 200,
                                                         columnNumber: 23
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 170,
+                                                lineNumber: 193,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1246,18 +1340,18 @@ function CatalogSection() {
                                                     size: 15
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/components/CatalogSection.tsx",
-                                                    lineNumber: 185,
+                                                    lineNumber: 208,
                                                     columnNumber: 23
                                                 }, this)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 179,
+                                                lineNumber: 202,
                                                 columnNumber: 21
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 169,
+                                        lineNumber: 192,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1272,7 +1366,7 @@ function CatalogSection() {
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 189,
+                                                lineNumber: 212,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -1285,12 +1379,12 @@ function CatalogSection() {
                                                         children: option
                                                     }, option, false, {
                                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                                        lineNumber: 201,
+                                                        lineNumber: 224,
                                                         columnNumber: 25
                                                     }, this))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 192,
+                                                lineNumber: 215,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1298,29 +1392,30 @@ function CatalogSection() {
                                                 children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$currency$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["formatPKR"])(perfume.prices[size])
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 206,
+                                                lineNumber: 229,
                                                 columnNumber: 21
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 188,
+                                        lineNumber: 211,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                         className: "mt-4 grid grid-cols-[1fr_auto] gap-2",
                                         children: [
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
-                                                className: "h-10 bg-gold text-[10px] font-bold uppercase tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B]",
+                                                className: "h-10 bg-gold text-[10px] font-bold uppercase tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50",
+                                                disabled: perfume.in_stock === false,
                                                 onClick: ()=>{
                                                     addItem(perfume.id, size);
                                                     openCart();
                                                 },
                                                 type: "button",
-                                                children: "Add to bag"
+                                                children: perfume.in_stock === false ? "Out of Stock" : "Add to bag"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 211,
+                                                lineNumber: 234,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1330,31 +1425,31 @@ function CatalogSection() {
                                                 children: "Notes"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                                lineNumber: 221,
+                                                lineNumber: 245,
                                                 columnNumber: 21
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/CatalogSection.tsx",
-                                        lineNumber: 210,
+                                        lineNumber: 233,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/CatalogSection.tsx",
-                                lineNumber: 168,
+                                lineNumber: 191,
                                 columnNumber: 17
                             }, this)
                         ]
                     }, perfume.id, true, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 144,
+                        lineNumber: 162,
                         columnNumber: 15
                     }, this);
                 })
             }, void 0, false, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 140,
+                lineNumber: 158,
                 columnNumber: 9
             }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                 className: "border border-border bg-surface px-6 py-16 text-center",
@@ -1364,7 +1459,7 @@ function CatalogSection() {
                         children: "No scents found"
                     }, void 0, false, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 236,
+                        lineNumber: 260,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1372,7 +1467,7 @@ function CatalogSection() {
                         children: "Try a different name, note, or filter."
                     }, void 0, false, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 237,
+                        lineNumber: 261,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1386,13 +1481,13 @@ function CatalogSection() {
                         children: "Clear filters"
                     }, void 0, false, {
                         fileName: "[project]/src/components/CatalogSection.tsx",
-                        lineNumber: 240,
+                        lineNumber: 264,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 235,
+                lineNumber: 259,
                 columnNumber: 9
             }, this),
             selectedPerfume && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$PerfumeDetailModal$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["PerfumeDetailModal"], {
@@ -1400,13 +1495,13 @@ function CatalogSection() {
                 perfume: selectedPerfume
             }, void 0, false, {
                 fileName: "[project]/src/components/CatalogSection.tsx",
-                lineNumber: 255,
+                lineNumber: 279,
                 columnNumber: 9
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/src/components/CatalogSection.tsx",
-        lineNumber: 58,
+        lineNumber: 72,
         columnNumber: 5
     }, this);
 }
@@ -2133,7 +2228,8 @@ function PerfumeDetailModal({ perfume, onClose }) {
                                     columnNumber: 13
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
-                                    className: "inline-flex h-12 items-center justify-center gap-2 bg-gold px-5 text-[10px] font-bold uppercase tracking-[0.13em] text-obsidian transition hover:bg-[#E5C76B]",
+                                    className: "inline-flex h-12 items-center justify-center gap-2 bg-gold px-5 text-[10px] font-bold uppercase tracking-[0.13em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50",
+                                    disabled: perfume.in_stock === false,
                                     onClick: ()=>{
                                         addItem(perfume.id, size);
                                         onClose();
@@ -2145,10 +2241,11 @@ function PerfumeDetailModal({ perfume, onClose }) {
                                             size: 15
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/PerfumeDetailModal.tsx",
-                                            lineNumber: 124,
+                                            lineNumber: 125,
                                             columnNumber: 15
                                         }, this),
-                                        " Add to bag"
+                                        " ",
+                                        perfume.in_stock === false ? "Out of Stock" : "Add to bag"
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/components/PerfumeDetailModal.tsx",

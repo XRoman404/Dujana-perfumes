@@ -28,6 +28,7 @@ export interface Perfume {
   prices: Record<SizeOption, number>;
   accent: string;
   featured?: boolean;
+  in_stock?: boolean;
 }
 
 export interface CartItem {
