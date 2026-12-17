@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { LockKeyhole, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import {
   formatSupabaseError,
   isSupabaseConfigured,
@@ -51,9 +51,11 @@ export default function AdminLoginPage() {
     <main className="grid min-h-screen place-items-center bg-[#0A0A0A] px-4 py-10">
       <section className="w-full max-w-md border border-white/10 bg-[#161616] p-6 shadow-2xl sm:p-8">
         <div className="mb-8 text-center">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]">
-            <LockKeyhole size={20} />
-          </span>
+          <img
+            alt="Abu Dujana Perfume"
+            className="mx-auto h-32 w-auto object-contain"
+            src="/logo.jpg"
+          />
           <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.24em] text-[#D4AF37]">
             Secure access
           </p>

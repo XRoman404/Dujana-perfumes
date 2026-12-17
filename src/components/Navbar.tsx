@@ -21,17 +21,11 @@ export function Navbar() {
       <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-obsidian/85 backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8">
           <a aria-label="Abu Dujana Perfume home" className="group flex items-center gap-3" href="#">
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-gold/60 font-display text-xl text-gold transition group-hover:bg-gold group-hover:text-obsidian">
-              A
-            </span>
-            <span className="leading-tight">
-              <span className="block font-display text-lg tracking-[0.12em] text-ivory sm:text-xl">
-                ABU DUJANA
-              </span>
-              <span className="block text-[9px] tracking-[0.36em] text-gold">
-                P E R F U M E
-              </span>
-            </span>
+            <img
+              alt="Abu Dujana Perfume"
+              className="h-12 w-auto object-contain"
+              src="/logo.jpg"
+            />
           </a>
 
           <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">

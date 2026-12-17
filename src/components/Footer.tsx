@@ -6,17 +6,11 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_.8fr_1fr] md:py-16">
         <div>
           <a aria-label="Abu Dujana Perfume home" className="inline-flex items-center gap-3" href="#">
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-gold/60 font-display text-xl text-gold">
-              A
-            </span>
-            <span className="leading-tight">
-              <span className="block font-display text-lg tracking-[0.12em] text-ivory">
-                ABU DUJANA
-              </span>
-              <span className="block text-[9px] tracking-[0.36em] text-gold">
-                P E R F U M E
-              </span>
-            </span>
+            <img
+              alt="Abu Dujana Perfume"
+              className="h-24 w-auto object-contain"
+              src="/logo.jpg"
+            />
           </a>
           <p className="mt-5 max-w-sm text-xs leading-6 text-muted">
             Distinctive fragrances, thoughtfully composed in Karachi. Find the
