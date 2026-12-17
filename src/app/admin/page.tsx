@@ -1,0 +1,897 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Box,
+  ChevronDown,
+  Edit3,
+  ExternalLink,
+  LoaderCircle,
+  LogOut,
+  PackagePlus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { formatPKR } from "@/lib/currency";
+import {
+  formatSupabaseError,
+  isSupabaseConfigured,
+  supabase,
+} from "@/lib/supabase";
+
+type OrderStatus = "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
+
+interface OrderRecord {
+  id?: string | number;
+  order_ref?: string;
+  customer_name?: string;
+  phone?: string;
+  city?: string;
+  address?: string;
+  items?: unknown;
+  total_pkr?: number | string;
+  subtotal_pkr?: number | string;
+  status?: string;
+  created_at?: string;
+  [key: string]: unknown;
+}
+
+interface SizeEntry {
+  label: string;
+  price: number;
+}
+
+interface ProductRecord {
+  id?: string | number;
+  name?: string;
+  slug?: string;
+  category?: string;
+  fragrance_family?: string;
+  family?: string;
+  description?: string;
+  top_notes?: unknown;
+  middle_notes?: unknown;
+  base_notes?: unknown;
+  image_url?: string | null;
+  sizes?: unknown;
+  price_50ml?: number | string;
+  price_100ml?: number | string;
+  price_attar?: number | string;
+  in_stock?: boolean;
+  [key: string]: unknown;
+}
+
+interface ProductForm {
+  name: string;
+  slug: string;
+  category: "Men" | "Women" | "Unisex" | "Attar";
+  fragranceFamily: "Oud" | "Woody" | "Fresh" | "Floral" | "Oriental";
+  description: string;
+  topNotes: string;
+  heartNotes: string;
+  baseNotes: string;
+  imageUrl: string;
+  price: string;
+  sizes: string;
+  inStock: boolean;
+}
+
+const emptyProductForm: ProductForm = {
+  name: "",
+  slug: "",
+  category: "Men",
+  fragranceFamily: "Oud",
+  description: "",
+  topNotes: "",
+  heartNotes: "",
+  baseNotes: "",
+  imageUrl: "",
+  price: "",
+  sizes: "30ml,50ml,100ml",
+  inStock: true,
+};
+
+const orderStatuses: OrderStatus[] = [
+  "Pending",
+  "Confirmed",
+  "Shipped",
+  "Delivered",
+  "Cancelled",
+];
+
+function textArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string");
+  }
+  if (typeof value === "string") {
+    return value.split(",").map((item) => item.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function numberValue(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function cleanPakistanPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("92")) return digits;
+  if (digits.startsWith("0")) return `92${digits.slice(1)}`;
+  if (digits.length === 10) return `92${digits}`;
+  return digits;
+}
+
+function parseSizes(value: unknown): SizeEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const record = entry as Record<string, unknown>;
+    const label = String(record.label ?? record.size ?? "").trim();
+    const price = numberValue(record.price ?? record.price_pkr);
+    return label ? [{ label, price }] : [];
+  });
+}
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [authReady, setAuthReady] = useState(false);
+  const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [products, setProducts] = useState<ProductRecord[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatus, setOrderStatus] = useState<"All" | OrderStatus>("All");
+  const [productModal, setProductModal] = useState<"add" | "edit" | null>(null);
+  const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
+  const [deleteProduct, setDeleteProduct] = useState<ProductRecord | null>(null);
+  const [productForm, setProductForm] = useState<ProductForm>(emptyProductForm);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) {
+      setError("Supabase is not configured.");
+      setAuthReady(true);
+      return;
+    }
+    supabase.auth.getUser().then(({ data, error: authError }) => {
+      if (authError || !data.user) {
+        router.replace("/admin/login");
+        return;
+      }
+      setAuthReady(true);
+    });
+  }, [router]);
+
+  const fetchOrders = async () => {
+    if (!supabase) return;
+    setLoadingOrders(true);
+    setError("");
+    const { data, error: requestError } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+    setLoadingOrders(false);
+    if (requestError) {
+      setError(`Unable to load orders: ${formatSupabaseError(requestError)}`);
+      return;
+    }
+    setOrders((data ?? []) as unknown as OrderRecord[]);
+  };
+
+  const fetchProducts = async () => {
+    if (!supabase) return;
+    setLoadingProducts(true);
+    setError("");
+    const { data, error: requestError } = await supabase
+      .from("products")
+      .select("*")
+      .order("name", { ascending: true });
+    setLoadingProducts(false);
+    if (requestError) {
+      setError(`Unable to load products: ${formatSupabaseError(requestError)}`);
+      return;
+    }
+    setProducts((data ?? []) as unknown as ProductRecord[]);
+  };
+
+  useEffect(() => {
+    if (!authReady) return;
+    void fetchOrders();
+    void fetchProducts();
+  }, [authReady]);
+
+  const logout = async () => {
+    if (supabase) await supabase.auth.signOut();
+    router.replace("/admin/login");
+  };
+
+  const stats = useMemo(() => {
+    const total = orders.length;
+    const pending = orders.filter((order) => String(order.status ?? "Pending").toLowerCase() === "pending").length;
+    const delivered = orders.filter((order) => String(order.status ?? "").toLowerCase() === "delivered").length;
+    const revenue = orders
+      .filter((order) => String(order.status ?? "").toLowerCase() !== "cancelled")
+      .reduce((sum, order) => sum + numberValue(order.total_pkr), 0);
+    return { total, pending, delivered, revenue };
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const query = orderSearch.trim().toLowerCase();
+    return orders.filter((order) => {
+      const status = String(order.status ?? "Pending");
+      const statusMatch = orderStatus === "All" || status.toLowerCase() === orderStatus.toLowerCase();
+      const searchMatch =
+        !query ||
+        [order.order_ref, order.customer_name, order.phone]
+          .map((value) => String(value ?? "").toLowerCase())
+          .some((value) => value.includes(query));
+      return statusMatch && searchMatch;
+    });
+  }, [orders, orderSearch, orderStatus]);
+
+  const updateOrderStatus = async (order: OrderRecord, status: OrderStatus) => {
+    if (!supabase) return;
+    const id = String(order.id ?? order.order_ref ?? "");
+    setUpdatingId(id);
+    setToast("");
+    const { error: updateError } = await supabase
+      .from("orders")
+      .update({ status })
+      .or(order.id !== undefined ? `id.eq.${order.id}` : `order_ref.eq.${order.order_ref}`);
+    setUpdatingId(null);
+    if (updateError) {
+      setToast(`Status update failed: ${formatSupabaseError(updateError)}`);
+      return;
+    }
+    setOrders((current) =>
+      current.map((entry) =>
+        entry === order ? { ...entry, status } : entry,
+      ),
+    );
+    setToast(`Order ${order.order_ref ?? ""} marked ${status}.`);
+  };
+
+  const openAddProduct = () => {
+    setEditingProduct(null);
+    setProductForm(emptyProductForm);
+    setProductModal("add");
+  };
+
+  const openEditProduct = (product: ProductRecord) => {
+    const sizes = parseSizes(product.sizes);
+    setEditingProduct(product);
+    setProductForm({
+      name: String(product.name ?? ""),
+      slug: String(product.slug ?? ""),
+      category: (["Men", "Women", "Unisex", "Attar"].includes(String(product.category))
+        ? String(product.category)
+        : "Unisex") as ProductForm["category"],
+      fragranceFamily: (["Oud", "Woody", "Fresh", "Floral", "Oriental"].includes(
+        String(product.fragrance_family ?? product.family),
+      )
+        ? String(product.fragrance_family ?? product.family)
+        : "Fresh") as ProductForm["fragranceFamily"],
+      description: String(product.description ?? ""),
+      topNotes: textArray(product.top_notes).join(", "),
+      heartNotes: textArray(product.middle_notes).join(", "),
+      baseNotes: textArray(product.base_notes).join(", "),
+      imageUrl: String(product.image_url ?? ""),
+      price: String(
+        sizes[0]?.price ||
+          numberValue(product.price_50ml) ||
+          numberValue(product.price_100ml) ||
+          numberValue(product.price_attar),
+      ),
+      sizes: sizes.map((size) => size.label).join(", "),
+      inStock: product.in_stock !== false,
+    });
+    setProductModal("edit");
+  };
+
+  const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) return;
+
+    const name = productForm.name.trim();
+    const slug = slugify(productForm.slug || name);
+    const basePrice = numberValue(productForm.price);
+    const sizeLabels = productForm.sizes
+      .split(",")
+      .map((label) => label.trim())
+      .filter(Boolean);
+    const sizes = sizeLabels.map((label) => ({
+      label,
+      price: basePrice,
+    }));
+
+    if (!name || !slug || basePrice <= 0) {
+      setToast("Name, slug, and a valid base price are required.");
+      return;
+    }
+
+    setSavingProduct(true);
+    setToast("");
+    const payload = {
+      name,
+      slug,
+      category: productForm.category,
+      fragrance_family: productForm.fragranceFamily,
+      description: productForm.description.trim(),
+      top_notes: textArray(productForm.topNotes),
+      middle_notes: textArray(productForm.heartNotes),
+      base_notes: textArray(productForm.baseNotes),
+      image_url: productForm.imageUrl.trim() || null,
+      sizes,
+      in_stock: productForm.inStock,
+    };
+
+    const request =
+      productModal === "edit" && editingProduct
+        ? supabase
+            .from("products")
+            .update(payload)
+            .or(
+              editingProduct.id !== undefined
+                ? `id.eq.${editingProduct.id}`
+                : `slug.eq.${editingProduct.slug}`,
+            )
+        : supabase.from("products").insert(payload);
+    const { error: saveError } = await request;
+    setSavingProduct(false);
+
+    if (saveError) {
+      setToast(`Product save failed: ${formatSupabaseError(saveError)}`);
+      return;
+    }
+
+    setProductModal(null);
+    setToast(productModal === "edit" ? "Product updated." : "Product added.");
+    await fetchProducts();
+  };
+
+  const toggleProductStock = async (product: ProductRecord) => {
+    if (!supabase) return;
+    const id = String(product.id ?? product.slug ?? "");
+    setUpdatingId(id);
+    const nextValue = product.in_stock === false ? true : false;
+    const { error: updateError } = await supabase
+      .from("products")
+      .update({ in_stock: nextValue })
+      .or(
+        product.id !== undefined
+          ? `id.eq.${product.id}`
+          : `slug.eq.${product.slug}`,
+      );
+    setUpdatingId(null);
+    if (updateError) {
+      setToast(`Stock update failed: ${formatSupabaseError(updateError)}`);
+      return;
+    }
+    setProducts((current) =>
+      current.map((entry) => (entry === product ? { ...entry, in_stock: nextValue } : entry)),
+    );
+  };
+
+  const deleteProductNow = async () => {
+    if (!supabase || !deleteProduct) return;
+    setUpdatingId(String(deleteProduct.id ?? deleteProduct.slug));
+    const { error: deleteError } = await supabase
+      .from("products")
+      .delete()
+      .or(
+        deleteProduct.id !== undefined
+          ? `id.eq.${deleteProduct.id}`
+          : `slug.eq.${deleteProduct.slug}`,
+      );
+    setUpdatingId(null);
+    if (deleteError) {
+      setToast(`Delete failed: ${formatSupabaseError(deleteError)}`);
+      return;
+    }
+    setProducts((current) =>
+      current.filter((entry) => entry !== deleteProduct),
+    );
+    setDeleteProduct(null);
+    setToast("Product deleted.");
+  };
+
+  if (!authReady) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#0A0A0A]">
+        <LoaderCircle className="animate-spin text-[#D4AF37]" size={28} />
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0A0A0A] text-[#F5F2EB]">
+      <header className="border-b border-white/10 bg-[#0F0F0F]">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#D4AF37]">
+              ABU DUJANA
+            </p>
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl">Admin Dashboard</h1>
+          </div>
+          <button
+            className="flex h-10 items-center gap-2 border border-white/10 px-3 text-xs text-[#9E9A90] transition hover:border-[#D4AF37]/50 hover:text-[#F5F2EB]"
+            onClick={logout}
+            type="button"
+          >
+            <LogOut size={15} />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-6 flex border-b border-white/10">
+          {(["orders", "products"] as const).map((tab) => (
+            <button
+              className={`relative px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] ${
+                activeTab === tab ? "text-[#D4AF37]" : "text-[#9E9A90]"
+              }`}
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              type="button"
+            >
+              {tab}
+              {activeTab === tab && (
+                <span className="absolute bottom-0 left-0 h-0.5 w-full bg-[#D4AF37]" />
+              )}
+            </button>
+          ))}
+        </div>
+
+        {(error || toast) && (
+          <div
+            className={`mb-5 border px-4 py-3 text-xs ${
+              error
+                ? "border-red-400/20 bg-red-400/5 text-red-300"
+                : "border-[#D4AF37]/20 bg-[#D4AF37]/5 text-[#E5C76B]"
+            }`}
+            role="alert"
+          >
+            {error || toast}
+          </div>
+        )}
+
+        {activeTab === "orders" ? (
+          <section>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ["Total Orders", stats.total],
+                ["Pending Orders", stats.pending],
+                ["Delivered Orders", stats.delivered],
+                ["Total Revenue", formatPKR(stats.revenue)],
+              ].map(([label, value]) => (
+                <article className="border border-white/10 bg-[#161616] p-5" key={String(label)}>
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#9E9A90]">{label}</p>
+                  <p className="mt-3 font-display text-3xl text-[#F5F2EB]">{value}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <label className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9A90]" size={16} />
+                <input
+                  className="h-11 w-full border border-white/10 bg-[#161616] pl-10 pr-3 text-sm outline-none placeholder:text-[#777267] focus:border-[#D4AF37]/50"
+                  onChange={(event) => setOrderSearch(event.target.value)}
+                  placeholder="Search ref, customer, or phone"
+                  value={orderSearch}
+                />
+              </label>
+              <div className="relative">
+                <select
+                  className="h-11 w-full appearance-none border border-white/10 bg-[#161616] px-3 pr-9 text-sm outline-none sm:w-44"
+                  onChange={(event) => setOrderStatus(event.target.value as "All" | OrderStatus)}
+                  value={orderStatus}
+                >
+                  {["All", ...orderStatuses].map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9E9A90]" size={15} />
+              </div>
+            </div>
+
+            {loadingOrders ? (
+              <div className="mt-5 space-y-3">
+                {[1, 2, 3].map((item) => (
+                  <div className="h-32 animate-pulse border border-white/5 bg-[#161616]" key={item} />
+                ))}
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="mt-5 border border-white/10 bg-[#161616] px-6 py-16 text-center text-sm text-[#9E9A90]">
+                No orders found.
+              </div>
+            ) : (
+              <div className="mt-5 space-y-3">
+                {filteredOrders.map((order) => {
+                  const rawItems = Array.isArray(order.items) ? order.items : [];
+                  const status = String(order.status ?? "Pending") as OrderStatus;
+                  const phone = cleanPakistanPhone(String(order.phone ?? ""));
+                  const message = encodeURIComponent(
+                    `Assalamu alaikum ${order.customer_name ?? ""},\n\nThank you for your ABU DUJANA PERFUME order ${order.order_ref ?? ""}. We will confirm and arrange delivery shortly.\n\nOrder total: ${formatPKR(numberValue(order.total_pkr))}\n\nShukriya!`,
+                  );
+                  const id = String(order.id ?? order.order_ref ?? "");
+                  return (
+                    <article className="border border-white/10 bg-[#161616] p-4 sm:p-5" key={id}>
+                      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                        <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Order Ref</p>
+                            <p className="mt-1 text-sm font-medium text-[#D4AF37]">{order.order_ref ?? "—"}</p>
+                            <p className="mt-2 text-[11px] text-[#777267]">
+                              {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Customer</p>
+                            <p className="mt-1 text-sm">{order.customer_name ?? "—"}</p>
+                            <p className="mt-1 text-xs text-[#9E9A90]">{order.phone ?? "—"}</p>
+                          </div>
+                          <div>
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">City / Address</p>
+                            <p className="mt-1 text-sm">{order.city ?? "—"}</p>
+                            <p className="mt-1 max-w-xs text-xs leading-5 text-[#9E9A90]">{order.address ?? "—"}</p>
+                          </div>
+                          <div>
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Items</p>
+                            <div className="mt-1 space-y-1 text-xs text-[#9E9A90]">
+                              {rawItems.length > 0 ? rawItems.map((item, index) => {
+                                const record = item as Record<string, unknown>;
+                                return (
+                                  <p key={index}>
+                                    {String(record.name ?? "Item")} ({String(record.size ?? "")}) × {String(record.quantity ?? 1)}
+                                  </p>
+                                );
+                              }) : <p>—</p>}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-end gap-2 xl:w-[280px] xl:flex-col xl:items-stretch">
+                          <div className="flex-1 xl:flex-none">
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Status</p>
+                            <select
+                              className="mt-1 h-10 w-full border border-white/10 bg-[#0F0F0F] px-3 text-xs outline-none"
+                              disabled={updatingId === id}
+                              onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}
+                              value={orderStatuses.includes(status) ? status : "Pending"}
+                            >
+                              {orderStatuses.map((option) => (
+                                <option key={option}>{option}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="text-right xl:text-left">
+                            <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Total</p>
+                            <p className="mt-1 font-display text-xl text-[#F5F2EB]">{formatPKR(numberValue(order.total_pkr))}</p>
+                          </div>
+                          {phone && (
+                            <a
+                              className="flex h-10 items-center justify-center gap-2 border border-[#25D366]/30 px-3 text-xs text-[#75DDA0] transition hover:bg-[#25D366]/10"
+                              href={`https://wa.me/${phone}?text=${message}`}
+                              rel="noreferrer"
+                              target="_blank"
+                            >
+                              <ExternalLink size={13} />
+                              WhatsApp
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : (
+          <section>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-[#9E9A90]">Catalog</p>
+                <p className="mt-1 font-display text-2xl">{products.length} perfumes</p>
+              </div>
+              <button
+                className="flex h-11 items-center gap-2 bg-[#D4AF37] px-4 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0A0A0A]"
+                onClick={openAddProduct}
+                type="button"
+              >
+                <PackagePlus size={16} />
+                <span className="hidden sm:inline">Add Perfume</span>
+              </button>
+            </div>
+
+            {loadingProducts ? (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((item) => (
+                  <div className="h-72 animate-pulse border border-white/5 bg-[#161616]" key={item} />
+                ))}
+              </div>
+            ) : products.length === 0 ? (
+              <div className="mt-5 border border-white/10 bg-[#161616] px-6 py-16 text-center text-sm text-[#9E9A90]">
+                No products found.
+              </div>
+            ) : (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((product) => {
+                  const sizes = parseSizes(product.sizes);
+                  const id = String(product.id ?? product.slug ?? "");
+                  return (
+                    <article className="overflow-hidden border border-white/10 bg-[#161616]" key={id}>
+                      <div className="relative h-44 bg-[#0F0F0F]">
+                        {product.image_url ? (
+                          <img
+                            alt={String(product.name ?? "Perfume")}
+                            className="h-full w-full object-cover"
+                            src={String(product.image_url)}
+                          />
+                        ) : (
+                          <div className="grid h-full place-items-center text-[#777267]">
+                            <Box size={28} />
+                          </div>
+                        )}
+                        <span className={`absolute right-3 top-3 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${
+                          product.in_stock !== false
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-red-400/15 text-red-300"
+                        }`}>
+                          {product.in_stock !== false ? "In Stock" : "Out of Stock"}
+                        </span>
+                      </div>
+                      <div className="p-4">
+                        <p className="text-[9px] uppercase tracking-[0.14em] text-[#D4AF37]">
+                          {product.category ?? "Unisex"} · {product.fragrance_family ?? product.family ?? "Fresh"}
+                        </p>
+                        <h3 className="mt-1 font-display text-2xl">{product.name}</h3>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {sizes.length > 0 ? sizes.map((size) => (
+                            <span className="border border-white/10 px-2 py-1 text-[10px] text-[#9E9A90]" key={size.label}>
+                              {size.label} · {formatPKR(size.price)}
+                            </span>
+                          )) : <span className="text-xs text-[#777267]">No sizes set</span>}
+                        </div>
+                        <div className="mt-4 grid grid-cols-3 gap-2">
+                          <button
+                            className="flex h-9 items-center justify-center gap-1 border border-white/10 text-[10px] text-[#9E9A90] hover:text-[#F5F2EB]"
+                            onClick={() => openEditProduct(product)}
+                            type="button"
+                          >
+                            <Edit3 size={12} />
+                            Edit
+                          </button>
+                          <button
+                            className={`h-9 border text-[9px] font-bold uppercase tracking-[0.06em] ${
+                              product.in_stock !== false
+                                ? "border-amber-400/20 text-amber-300"
+                                : "border-emerald-400/20 text-emerald-300"
+                            }`}
+                            disabled={updatingId === id}
+                            onClick={() => void toggleProductStock(product)}
+                            type="button"
+                          >
+                            {product.in_stock !== false ? "Out of Stock" : "In Stock"}
+                          </button>
+                          <button
+                            className="flex h-9 items-center justify-center gap-1 border border-red-400/20 text-[10px] text-red-300"
+                            onClick={() => setDeleteProduct(product)}
+                            type="button"
+                          >
+                            <Trash2 size={12} />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      {productModal && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setProductModal(null);
+        }}>
+          <section aria-modal="true" role="dialog" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-white/10 bg-[#161616] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <h2 className="font-display text-2xl">
+                {productModal === "edit" ? "Edit Perfume" : "Add New Perfume"}
+              </h2>
+              <button
+                aria-label="Close"
+                className="grid h-9 w-9 place-items-center text-[#9E9A90] hover:text-[#F5F2EB]"
+                onClick={() => setProductModal(null)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form className="grid gap-4 p-5 sm:grid-cols-2" onSubmit={saveProduct}>
+              {[
+                ["name", "Name", "text"],
+                ["slug", "Slug (auto-generated)", "text"],
+              ].map(([field, label, type]) => (
+                <label className="text-xs text-[#9E9A90]" key={field}>
+                  {label}
+                  <input
+                    className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm text-[#F5F2EB] outline-none focus:border-[#D4AF37]/50"
+                    onChange={(event) =>
+                      setProductForm((current) => ({
+                        ...current,
+                        [field]: field === "slug" && event.target.value === ""
+                          ? ""
+                          : event.target.value,
+                        ...(field === "name" && !editingProduct
+                          ? { slug: slugify(event.target.value) }
+                          : {}),
+                      }))
+                    }
+                    required={field === "name"}
+                    type={type}
+                    value={productForm[field as "name" | "slug"]}
+                  />
+                </label>
+              ))}
+              <label className="text-xs text-[#9E9A90]">
+                Category
+                <select
+                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                  onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value as ProductForm["category"] }))}
+                  value={productForm.category}
+                >
+                  {["Men", "Women", "Unisex", "Attar"].map((category) => (
+                    <option key={category}>{category}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[#9E9A90]">
+                Fragrance Family
+                <select
+                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                  onChange={(event) => setProductForm((current) => ({ ...current, fragranceFamily: event.target.value as ProductForm["fragranceFamily"] }))}
+                  value={productForm.fragranceFamily}
+                >
+                  {["Oud", "Woody", "Fresh", "Floral", "Oriental"].map((family) => (
+                    <option key={family}>{family}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[#9E9A90] sm:col-span-2">
+                Description
+                <textarea
+                  className="mt-2 min-h-[90px] w-full resize-y border border-white/10 bg-[#0F0F0F] px-3 py-3 text-sm outline-none"
+                  onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))}
+                  value={productForm.description}
+                />
+              </label>
+              {[
+                ["topNotes", "Top Notes"],
+                ["heartNotes", "Heart Notes"],
+                ["baseNotes", "Base Notes"],
+              ].map(([field, label]) => (
+                <label className="text-xs text-[#9E9A90]" key={field}>
+                  {label}
+                  <input
+                    className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                    onChange={(event) => setProductForm((current) => ({ ...current, [field]: event.target.value }))}
+                    placeholder="Saffron, Oud"
+                    value={productForm[field as "topNotes" | "heartNotes" | "baseNotes"]}
+                  />
+                </label>
+              ))}
+              <label className="text-xs text-[#9E9A90] sm:col-span-2">
+                Image URL
+                <input
+                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                  onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))}
+                  placeholder="https://..."
+                  type="url"
+                  value={productForm.imageUrl}
+                />
+              </label>
+              <label className="text-xs text-[#9E9A90]">
+                Base Price (PKR)
+                <input
+                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                  min="1"
+                  onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))}
+                  required
+                  type="number"
+                  value={productForm.price}
+                />
+              </label>
+              <label className="text-xs text-[#9E9A90]">
+                Sizes
+                <input
+                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                  onChange={(event) => setProductForm((current) => ({ ...current, sizes: event.target.value }))}
+                  placeholder="30ml, 50ml, 100ml"
+                  value={productForm.sizes}
+                />
+              </label>
+              <label className="flex items-center gap-3 text-xs text-[#9E9A90] sm:col-span-2">
+                <input
+                  checked={productForm.inStock}
+                  className="h-4 w-4 accent-[#D4AF37]"
+                  onChange={(event) => setProductForm((current) => ({ ...current, inStock: event.target.checked }))}
+                  type="checkbox"
+                />
+                In Stock
+              </label>
+              <div className="flex justify-end gap-2 sm:col-span-2">
+                <button
+                  className="h-11 border border-white/10 px-4 text-xs text-[#9E9A90]"
+                  onClick={() => setProductModal(null)}
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  className="flex h-11 items-center gap-2 bg-[#D4AF37] px-5 text-xs font-bold text-[#0A0A0A] disabled:opacity-60"
+                  disabled={savingProduct}
+                  type="submit"
+                >
+                  {savingProduct && <LoaderCircle className="animate-spin" size={14} />}
+                  {productModal === "edit" ? "Save Changes" : "Add Perfume"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {deleteProduct && (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/75 p-4">
+          <section className="w-full max-w-sm border border-white/10 bg-[#161616] p-6" role="dialog" aria-modal="true">
+            <h2 className="font-display text-2xl">Delete {deleteProduct.name}?</h2>
+            <p className="mt-3 text-sm leading-6 text-[#9E9A90]">
+              This permanently removes the perfume from your catalog.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                className="h-10 border border-white/10 px-4 text-xs text-[#9E9A90]"
+                onClick={() => setDeleteProduct(null)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="h-10 bg-red-500 px-4 text-xs font-bold text-white"
+                disabled={updatingId === String(deleteProduct.id ?? deleteProduct.slug)}
+                onClick={() => void deleteProductNow()}
+                type="button"
+              >
+                Delete
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

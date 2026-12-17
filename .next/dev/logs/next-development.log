@@ -1,11 +1,8 @@
-{"timestamp":"00:00:01.790","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:01.874","source":"Browser","level":"WARN","message":"Unable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501"}
-{"timestamp":"00:00:02.902","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mUnable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:201:15)\\u001b[22m\""}
-{"timestamp":"00:00:02.902","source":"Browser","level":"WARN","message":"Unable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501"}
-{"timestamp":"00:00:02.903","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mUnable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:201:15)\\u001b[22m\""}
-{"timestamp":"00:00:02.903","source":"Browser","level":"WARN","message":"Unable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501"}
-{"timestamp":"00:00:02.904","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mUnable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:201:15)\\u001b[22m\""}
-{"timestamp":"00:00:02.904","source":"Browser","level":"WARN","message":"Unable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501"}
-{"timestamp":"00:00:02.904","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mUnable to load fragrances from Supabase. Falling back to local catalog. permission denied for table products | code=42501\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:201:15)\\u001b[22m\""}
-{"timestamp":"00:00:04.159","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:00:14.059","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:01.984","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:08.597","source":"Server","level":"LOG","message":"○ Compiling /admin ..."}
+{"timestamp":"00:00:12.105","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:16.338","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:03:32.269","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:06:17.618","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:06:21.085","source":"Browser","level":"WARN","message":"Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\"smooth\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior"}
+{"timestamp":"00:06:21.400","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mDetected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\\\"smooth\\\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior\\u001b[39m\""}

@@ -121,7 +121,7 @@ function CartDrawer() {
             "",
             "Payment: Cash on Delivery"
         ].join("\n");
-        const whatsappNumber = (("TURBOPACK compile-time value", "923009126212") || "923000000000").replace(/\D/g, "");
+        const whatsappNumber = (("TURBOPACK compile-time value", "923133883038") || "923000000000").replace(/\D/g, "");
         const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
         const orderItems = items.map((item)=>{
             const perfume = catalog.find((entry)=>entry.id === item.perfumeId);
