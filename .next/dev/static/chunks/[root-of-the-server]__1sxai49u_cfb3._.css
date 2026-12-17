@@ -858,6 +858,10 @@ img, video {
   max-height: 92vh;
 }
 
+.min-h-10 {
+  min-height: 2.5rem;
+}
+
 .min-h-11 {
   min-height: 2.75rem;
 }
@@ -868,6 +872,10 @@ img, video {
 
 .min-h-16 {
   min-height: 4rem;
+}
+
+.min-h-9 {
+  min-height: 2.25rem;
 }
 
 .min-h-\[260px\] {
@@ -896,14 +904,6 @@ img, video {
 
 .min-h-screen {
   min-height: 100vh;
-}
-
-.min-h-10 {
-  min-height: 2.5rem;
-}
-
-.min-h-9 {
-  min-height: 2.25rem;
 }
 
 .w-10 {
@@ -1253,6 +1253,10 @@ img, video {
   border-color: #d4af3740;
 }
 
+.border-\[\#D4AF37\]\/30 {
+  border-color: #d4af374d;
+}
+
 .border-\[\#D4AF37\]\/35 {
   border-color: #d4af3759;
 }
@@ -1326,10 +1330,6 @@ img, video {
   border-color: #ffffff12;
 }
 
-.border-\[\#D4AF37\]\/30 {
-  border-color: #d4af374d;
-}
-
 .bg-\[\#0A0A0A\] {
   --tw-bg-opacity: 1;
   background-color: rgb(10 10 10 / var(--tw-bg-opacity, 1));
@@ -1368,8 +1368,8 @@ img, video {
   background-color: #d4af370d;
 }
 
-.bg-\[\#a06e34\]\/10 {
-  background-color: #a06e341a;
+.bg-\[\#a06e34\]\/15 {
+  background-color: #a06e3426;
 }
 
 .bg-black\/60 {
@@ -1446,10 +1446,6 @@ img, video {
 
 .bg-transparent {
   background-color: #0000;
-}
-
-.bg-\[radial-gradient\(ellipse_at_72\%_42\%\,rgba\(139\,94\,46\,0\.18\)\,transparent_38\%\)\,radial-gradient\(ellipse_at_13\%_91\%\,rgba\(212\,175\,55\,0\.07\)\,transparent_30\%\)\] {
-  background-image: radial-gradient(at 72% 42%, #8b5e2e2e, #0000 38%), radial-gradient(at 13% 91%, #d4af3712, #0000 30%);
 }
 
 .object-contain {
@@ -1877,8 +1873,8 @@ img, video {
   outline: 2px solid #0000;
 }
 
-.blur-\[70px\] {
-  --tw-blur: blur(70px);
+.blur-\[85px\] {
+  --tw-blur: blur(85px);
   filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
 }
 
@@ -2003,6 +1999,33 @@ button {
   height: 1px;
 }
 
+.hero-atmosphere {
+  background: radial-gradient(at 72% 42%, #a06e342e, #0000 38%), radial-gradient(circle at 73% 48%, #d4af370f, #0000 32%), radial-gradient(at 13% 91%, #d4af3712, #0000 30%), #0a0a0a;
+}
+
+.hero-bottle-image, .hero-bottle-illustration {
+  animation: 6s ease-in-out infinite hero-bottle-float;
+}
+
+.hero-bottle-image {
+  -webkit-mask-image: radial-gradient(circle, #000 40%, #000000d9 65%, #0000 95%);
+  mask-image: radial-gradient(circle, #000 40%, #000000d9 65%, #0000 95%);
+}
+
+.product-image-stage:after {
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(#0000 64%, #141418a6 100%);
+  position: absolute;
+  inset: 0;
+}
+
+.product-card-image {
+  -webkit-mask-image: radial-gradient(circle, #000 40%, #000000d9 65%, #0000 95%);
+  mask-image: radial-gradient(circle, #000 40%, #000000d9 65%, #0000 95%);
+}
+
 .bottle-glass {
   filter: drop-shadow(0 26px 26px #0006);
   transition: transform .5s;
@@ -2037,6 +2060,16 @@ button {
 
   to {
     transform: translateX(0);
+  }
+}
+
+@keyframes hero-bottle-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
   }
 }
 
@@ -2108,6 +2141,10 @@ button {
   background-color: #25d3661a;
 }
 
+.hover\:bg-\[\#D4AF37\]\/10:hover {
+  background-color: #d4af371a;
+}
+
 .hover\:bg-\[\#E5C76B\]:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(229 199 107 / var(--tw-bg-opacity, 1));
@@ -2120,10 +2157,6 @@ button {
 
 .hover\:bg-red-400\/10:hover {
   background-color: #f871711a;
-}
-
-.hover\:bg-\[\#D4AF37\]\/10:hover {
-  background-color: #d4af371a;
 }
 
 .hover\:text-\[\#F5F2EB\]:hover {

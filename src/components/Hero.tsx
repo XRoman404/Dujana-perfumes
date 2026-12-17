@@ -62,7 +62,7 @@ export function Hero() {
 
   return (
     <section className="relative isolate overflow-hidden border-b border-white/[0.06]">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_42%,rgba(139,94,46,0.18),transparent_38%),radial-gradient(ellipse_at_13%_91%,rgba(212,175,55,0.07),transparent_30%)]" />
+      <div className="hero-atmosphere absolute inset-0 -z-10" />
       <div className="mx-auto grid min-h-[650px] max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 md:min-h-[690px] md:grid-cols-[1.05fr_.95fr] md:py-20">
         <div className="relative z-10 max-w-2xl">
           <p className="eyebrow mb-6">Karachi-crafted · Made to linger</p>
@@ -109,7 +109,7 @@ export function Hero() {
         >
           <div className="absolute h-[300px] w-[300px] rounded-full border border-gold/10 sm:h-[390px] sm:w-[390px]" />
           <div className="absolute h-[250px] w-[250px] rounded-full border border-gold/10 sm:h-[330px] sm:w-[330px]" />
-          <div className="absolute h-56 w-56 rounded-full bg-[#a06e34]/10 blur-[70px] sm:h-72 sm:w-72" />
+          <div className="absolute h-56 w-56 rounded-full bg-[#a06e34]/15 blur-[85px] sm:h-72 sm:w-72" />
           <span className="absolute left-2 top-14 z-10 font-display text-sm italic text-gold/50 sm:left-4 sm:top-20">
             Extrait de parfum
           </span>
@@ -139,7 +139,7 @@ export function Hero() {
                     <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
                       <Image
                         alt={`${slide.name} perfume bottle`}
-                        className="object-contain drop-shadow-2xl"
+                        className="hero-bottle-image object-contain drop-shadow-2xl"
                         fill
                         loading={index === activeIndex ? "eager" : "lazy"}
                         sizes="(max-width: 768px) 165px, 260px"
@@ -151,7 +151,7 @@ export function Hero() {
                     <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
                       <PerfumeBottle
                         accent={slide.accent}
-                        className="h-full w-full"
+                        className="hero-bottle-illustration h-full w-full"
                         id={`hero-product-${slide.id}`}
                       />
                     </div>

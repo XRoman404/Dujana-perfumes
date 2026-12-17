@@ -171,9 +171,9 @@ export function CatalogSection() {
                 key={perfume.id}
               >
                 <div
-                  className="relative flex h-[280px] items-center justify-center overflow-hidden"
+                  className="product-image-stage relative flex h-[280px] items-center justify-center overflow-hidden"
                   style={{
-                    background: `radial-gradient(ellipse at 50% 63%, ${perfume.accent}30, transparent 48%), linear-gradient(145deg, #1a1918, #111114 62%, #181613)`,
+                    background: `radial-gradient(ellipse at 50% 63%, ${perfume.accent}30, transparent 48%), linear-gradient(145deg, #151411, #0a0a0a 62%, #11100e)`,
                   }}
                 >
                   {perfume.featured && (
@@ -192,7 +192,7 @@ export function CatalogSection() {
                   {perfume.imageUrl ? (
                     <Image
                       alt={`${perfume.name} perfume`}
-                      className="z-0 object-contain p-6"
+                      className="product-card-image z-0 object-contain p-6"
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       src={perfume.imageUrl}

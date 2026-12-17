@@ -1,35 +1,10 @@
-{"timestamp":"00:00:01.843","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:15.302","source":"Server","level":"LOG","message":"○ Compiling / ..."}
-{"timestamp":"00:00:16.766","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:02:15.255","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:06:18.123","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:06:19.335","source":"Browser","level":"WARN","message":"Supabase products table is empty. Falling back to local catalog."}
-{"timestamp":"00:06:19.363","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mSupabase products table is empty. Falling back to local catalog.\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:251:15)\\u001b[22m\""}
-{"timestamp":"00:06:19.639","source":"Browser","level":"WARN","message":"Supabase products table is empty. Falling back to local catalog."}
-{"timestamp":"00:06:19.640","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mSupabase products table is empty. Falling back to local catalog.\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:251:15)\\u001b[22m\""}
-{"timestamp":"00:08:27.349","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:08:28.140","source":"Browser","level":"WARN","message":"Supabase products table is empty. Falling back to local catalog."}
-{"timestamp":"00:08:28.140","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mSupabase products table is empty. Falling back to local catalog.\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:251:15)\\u001b[22m\""}
-{"timestamp":"00:08:28.475","source":"Browser","level":"WARN","message":"Supabase products table is empty. Falling back to local catalog."}
-{"timestamp":"00:08:28.476","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mSupabase products table is empty. Falling back to local catalog.\\u001b[39m\" \"\\u001b[2m(src/lib/supabase.ts:251:15)\\u001b[22m\""}
-{"timestamp":"00:17:46.803","source":"Server","level":"LOG","message":"✓ Compiled in 271ms"}
-{"timestamp":"00:18:12.461","source":"Server","level":"LOG","message":"✓ Compiled in 251ms"}
-{"timestamp":"00:18:15.619","source":"Server","level":"WARN","message":"⚠ Fast Refresh had to perform a full reload when ./src/lib/supabase.ts changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload"}
-{"timestamp":"00:18:16.893","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:18:44.390","source":"Server","level":"LOG","message":"✓ Compiled in 307ms"}
-{"timestamp":"00:18:47.372","source":"Server","level":"WARN","message":"⚠ Fast Refresh had to perform a full reload when ./src/lib/supabase.ts changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload"}
-{"timestamp":"00:18:47.994","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:19:23.150","source":"Server","level":"LOG","message":"✓ Compiled in 198ms"}
-{"timestamp":"00:19:27.040","source":"Server","level":"WARN","message":"⚠ Fast Refresh had to perform a full reload when ./src/context/CartContext.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload"}
-{"timestamp":"00:19:27.625","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:19:50.321","source":"Server","level":"LOG","message":"✓ Compiled in 320ms"}
-{"timestamp":"00:19:51.597","source":"Server","level":"WARN","message":"⚠ Fast Refresh had to perform a full reload when ./src/context/CartContext.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload"}
-{"timestamp":"00:19:53.484","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
-{"timestamp":"00:20:19.881","source":"Server","level":"LOG","message":"✓ Compiled in 541ms"}
-{"timestamp":"00:20:36.071","source":"Server","level":"LOG","message":"✓ Compiled in 535ms"}
-{"timestamp":"00:20:51.057","source":"Server","level":"LOG","message":"✓ Compiled in 261ms"}
-{"timestamp":"00:21:28.570","source":"Server","level":"LOG","message":"✓ Compiled in 418ms"}
-{"timestamp":"00:21:55.312","source":"Server","level":"LOG","message":"✓ Compiled in 377ms"}
-{"timestamp":"00:24:21.079","source":"Server","level":"LOG","message":"✓ Compiled in 232ms"}
-{"timestamp":"00:24:24.281","source":"Server","level":"WARN","message":"⚠ Fast Refresh had to perform a full reload when ./src/lib/supabase.ts changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload"}
-{"timestamp":"00:24:25.504","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:01.949","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:14.126","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:02:47.714","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:02:48.643","source":"Browser","level":"WARN","message":"Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\"smooth\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior"}
+{"timestamp":"00:02:48.685","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mDetected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior=\\\"smooth\\\"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior\\u001b[39m\""}
+{"timestamp":"00:04:25.473","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:07:04.652","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:07:06.049","source":"Browser","level":"WARN","message":"Image with src \"https://tdfkbkbvrcouydhclilc.supabase.co/storage/v1/object/public/product-images/1c20fa0a-b403-4643-aeb1-890dde3bb9a5.jpg\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\"eager\"` property if this image is above the fold.\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading"}
+{"timestamp":"00:07:06.120","source":"Server","level":"WARN","message":"[browser] \"\\u001b[33mImage with src \\\"https://tdfkbkbvrcouydhclilc.supabase.co/storage/v1/object/public/product-images/1c20fa0a-b403-4643-aeb1-890dde3bb9a5.jpg\\\" was detected as the Largest Contentful Paint (LCP). Please add the `loading=\\\"eager\\\"` property if this image is above the fold.\\nRead more: https://nextjs.org/docs/app/api-reference/components/image#loading\\u001b[39m\""}
+{"timestamp":"00:09:42.930","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}

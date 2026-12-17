@@ -1274,9 +1274,9 @@ function CatalogSection() {
                         className: "product-card group overflow-hidden border border-border bg-surface transition duration-300 hover:-translate-y-1 hover:border-gold/40",
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "relative flex h-[280px] items-center justify-center overflow-hidden",
+                                className: "product-image-stage relative flex h-[280px] items-center justify-center overflow-hidden",
                                 style: {
-                                    background: `radial-gradient(ellipse at 50% 63%, ${perfume.accent}30, transparent 48%), linear-gradient(145deg, #1a1918, #111114 62%, #181613)`
+                                    background: `radial-gradient(ellipse at 50% 63%, ${perfume.accent}30, transparent 48%), linear-gradient(145deg, #151411, #0a0a0a 62%, #11100e)`
                                 },
                                 children: [
                                     perfume.featured && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1308,7 +1308,7 @@ function CatalogSection() {
                                     }, this),
                                     perfume.imageUrl ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$image$2d$component$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__Image__as__default$3e$__["default"], {
                                         alt: `${perfume.name} perfume`,
-                                        className: "z-0 object-contain p-6",
+                                        className: "product-card-image z-0 object-contain p-6",
                                         fill: true,
                                         sizes: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
                                         src: perfume.imageUrl,
@@ -1655,7 +1655,7 @@ function Hero() {
         className: "relative isolate overflow-hidden border-b border-white/[0.06]",
         children: [
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                className: "absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_42%,rgba(139,94,46,0.18),transparent_38%),radial-gradient(ellipse_at_13%_91%,rgba(212,175,55,0.07),transparent_30%)]"
+                className: "hero-atmosphere absolute inset-0 -z-10"
             }, void 0, false, {
                 fileName: "[project]/src/components/Hero.tsx",
                 lineNumber: 65,
@@ -1795,7 +1795,7 @@ function Hero() {
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "absolute h-56 w-56 rounded-full bg-[#a06e34]/10 blur-[70px] sm:h-72 sm:w-72"
+                                className: "absolute h-56 w-56 rounded-full bg-[#a06e34]/15 blur-[85px] sm:h-72 sm:w-72"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/Hero.tsx",
                                 lineNumber: 112,
@@ -1833,7 +1833,7 @@ function Hero() {
                                                     className: "relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0",
                                                     children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$image$2d$component$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__Image__as__default$3e$__["default"], {
                                                         alt: `${slide.name} perfume bottle`,
-                                                        className: "object-contain drop-shadow-2xl",
+                                                        className: "hero-bottle-image object-contain drop-shadow-2xl",
                                                         fill: true,
                                                         loading: index === activeIndex ? "eager" : "lazy",
                                                         sizes: "(max-width: 768px) 165px, 260px",
@@ -1852,7 +1852,7 @@ function Hero() {
                                                     className: "relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0",
                                                     children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$PerfumeBottle$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PerfumeBottle"], {
                                                         accent: slide.accent,
-                                                        className: "h-full w-full",
+                                                        className: "hero-bottle-illustration h-full w-full",
                                                         id: `hero-product-${slide.id}`
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/Hero.tsx",
