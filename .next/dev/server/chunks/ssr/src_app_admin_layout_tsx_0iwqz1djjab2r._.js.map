@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///E:/Abu%20dujana%20perfumes/src/app/admin/layout.tsx"],"sourcesContent":["import type { Metadata } from \"next\";\r\nimport type { ReactNode } from \"react\";\r\n\r\nexport const metadata: Metadata = {\r\n  title: \"Admin — ABU DUJANA PERFUME\",\r\n  robots: {\r\n    index: false,\r\n    follow: false,\r\n  },\r\n};\r\n\r\nexport default function AdminLayout({ children }: { children: ReactNode }) {\r\n  return children;\r\n}\r\n"],"names":["metadata","title","robots","index","follow","AdminLayout","children"],"mappings":";;;;;;AAGO,MAAMA,WAAqB;IAChCC,OAAO;IACPC,QAAQ;QACNC,OAAO;QACPC,QAAQ;IACV;AACF;AAEe,SAASC,YAAY,EAAEC,QAAQ,EAA2B;IACvE,OAAOA;AACT"}}]
-}

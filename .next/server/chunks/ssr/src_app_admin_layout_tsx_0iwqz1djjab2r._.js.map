@@ -1,9 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../src/app/admin/layout.tsx"],"sourcesContent":["import type { Metadata } from \"next\";\r\nimport type { ReactNode } from \"react\";\r\n\r\nexport const metadata: Metadata = {\r\n  title: \"Admin — ABU DUJANA PERFUME\",\r\n  robots: {\r\n    index: false,\r\n    follow: false,\r\n  },\r\n};\r\n\r\nexport default function AdminLayout({ children }: { children: ReactNode }) {\r\n  return children;\r\n}\r\n"],"names":["metadata","title","robots","index","follow","AdminLayout","children"],"mappings":"iBAWe,SAASK,AAAY,UAAEC,CAAQ,CAA2B,EACvE,OAAOA,CACT,eAVkC,CAChCL,MAAO,6BACPC,OAAQ,CACNC,OAAO,EACPC,QAAQ,CACV,CACF"}},
-    {"offset": {"line": 0, "column": 169}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
-    {"offset": {"line": 0, "column": 176}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
-    {"offset": {"line": 0, "column": 204}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
-}
