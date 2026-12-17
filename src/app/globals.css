@@ -81,13 +81,12 @@ button {
   animation: hero-bottle-float 6s ease-in-out infinite;
 }
 
-.product-image-stage::after {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 64%, rgb(20 20 24 / 65%) 100%);
-  content: "";
-  pointer-events: none;
+.frameless-perfume-image {
+  transition: transform 450ms ease;
+}
+
+.product-card:hover .frameless-perfume-image {
+  transform: scale(1.035);
 }
 
 .bottle-glass {

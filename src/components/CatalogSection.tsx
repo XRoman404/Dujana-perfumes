@@ -167,13 +167,14 @@ export function CatalogSection() {
               ) ?? sizeOptions[0];
             return (
               <article
-                className="product-card group overflow-hidden border border-border bg-surface transition duration-300 hover:-translate-y-1 hover:border-gold/40"
+                className="product-card group overflow-hidden transition duration-300 hover:-translate-y-1"
                 key={perfume.id}
               >
                 <div
                   className="product-image-stage relative flex h-[280px] items-center justify-center overflow-hidden"
                   style={{
-                    background: `radial-gradient(ellipse at 50% 63%, ${perfume.accent}30, transparent 48%), linear-gradient(145deg, #151411, #0a0a0a 62%, #11100e)`,
+                    background:
+                      "radial-gradient(circle, rgba(212, 175, 55, 0.14) 0%, rgba(120, 88, 24, 0.06) 38%, transparent 72%)",
                   }}
                 >
                   {perfume.featured && (

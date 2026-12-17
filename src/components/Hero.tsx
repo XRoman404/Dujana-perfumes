@@ -110,7 +110,7 @@ export function Hero() {
           <div className="absolute h-[300px] w-[300px] rounded-full border border-gold/10 sm:h-[390px] sm:w-[390px]" />
           <div className="absolute h-[250px] w-[250px] rounded-full border border-gold/10 sm:h-[330px] sm:w-[330px]" />
           <div className="absolute h-56 w-56 rounded-full bg-[#a06e34]/15 blur-[85px] sm:h-72 sm:w-72" />
-          <span className="absolute left-2 top-14 z-10 font-display text-sm italic text-gold/50 sm:left-4 sm:top-20">
+          <span className="absolute right-2 top-14 z-10 font-display text-sm italic text-gold/50 sm:right-4 sm:top-20">
             Extrait de parfum
           </span>
           <div
