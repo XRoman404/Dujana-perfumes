@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import { Clock3, Plus, X } from "lucide-react";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { useCart } from "@/context/CartContext";
-import { formatPKR } from "@/lib/currency";
-import type { Perfume, SizeOption } from "@/types/perfume";
-
-const sizes: SizeOption[] = ["50ml", "100ml", "12ml Attar"];
+import { formatPKR, getSizePrices } from "@/lib/currency";
+import type { Perfume } from "@/types/perfume";
 
 export function PerfumeDetailModal({
   perfume,
@@ -16,8 +14,13 @@ export function PerfumeDetailModal({
   perfume: Perfume;
   onClose: () => void;
 }) {
-  const [size, setSize] = useState<SizeOption>("50ml");
+  const [size, setSize] = useState(
+    () => getSizePrices(perfume.prices)[0]?.label ?? "",
+  );
   const { addItem, openCart } = useCart();
+  const sizeOptions = getSizePrices(perfume.prices);
+  const selectedSize =
+    sizeOptions.find((option) => option.label === size) ?? sizeOptions[0];
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -94,35 +97,43 @@ export function PerfumeDetailModal({
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            {sizes.map((option) => (
+            {sizeOptions.map((option) => (
               <button
-                aria-pressed={size === option}
+                aria-pressed={selectedSize?.label === option.label}
                 className={`border px-3 py-2 text-[11px] transition ${
-                  size === option
+                  selectedSize?.label === option.label
                     ? "border-gold bg-gold/10 text-gold"
                     : "border-border text-muted hover:border-gold/50"
                 }`}
-                key={option}
-                onClick={() => setSize(option)}
+                key={option.label}
+                onClick={() => setSize(option.label)}
                 type="button"
               >
-                {option}
+                {option.label}
               </button>
             ))}
           </div>
           <div className="mt-5 flex items-center justify-between gap-4">
-            <p className="font-display text-2xl text-ivory">{formatPKR(perfume.prices[size])}</p>
+            <p aria-live="polite" className="font-display text-2xl text-ivory">
+              {selectedSize ? formatPKR(selectedSize.price) : "Price on request"}
+            </p>
             <button
               className="inline-flex h-12 items-center justify-center gap-2 bg-gold px-5 text-[10px] font-bold uppercase tracking-[0.13em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={perfume.in_stock === false}
+              disabled={perfume.in_stock === false || !selectedSize}
               onClick={() => {
-                addItem(perfume.id, size);
+                if (!selectedSize) return;
+                addItem(perfume.id, selectedSize.label, selectedSize.price);
                 onClose();
                 openCart();
               }}
               type="button"
             >
-              <Plus size={15} /> {perfume.in_stock === false ? "Out of Stock" : "Add to bag"}
+              <Plus size={15} />{" "}
+              {perfume.in_stock === false
+                ? "Out of Stock"
+                : selectedSize
+                  ? "Add to bag"
+                  : "Unavailable"}
             </button>
           </div>
         </div>

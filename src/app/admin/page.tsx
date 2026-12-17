@@ -24,7 +24,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { formatPKR } from "@/lib/currency";
+import { formatPKR, getSizePrices } from "@/lib/currency";
 import {
   formatSupabaseError,
   supabase,
@@ -53,6 +53,11 @@ interface SizeEntry {
   price: number;
 }
 
+interface SizeFormEntry {
+  label: string;
+  price: string;
+}
+
 interface ProductRecord {
   id?: string | number;
   name?: string;
@@ -65,6 +70,8 @@ interface ProductRecord {
   middle_notes?: unknown;
   base_notes?: unknown;
   image_url?: string | null;
+  is_hot?: boolean;
+  show_in_catalog?: boolean;
   sizes?: unknown;
   price_50ml?: number | string;
   price_100ml?: number | string;
@@ -83,8 +90,9 @@ interface ProductForm {
   heartNotes: string;
   baseNotes: string;
   imageUrl: string;
-  price: string;
-  sizes: string;
+  isHot: boolean;
+  showInCatalog: boolean;
+  sizes: SizeFormEntry[];
   inStock: boolean;
 }
 
@@ -98,8 +106,9 @@ const emptyProductForm: ProductForm = {
   heartNotes: "",
   baseNotes: "",
   imageUrl: "",
-  price: "",
-  sizes: "30ml,50ml,100ml",
+  isHot: false,
+  showInCatalog: true,
+  sizes: [{ label: "", price: "" }],
   inStock: true,
 };
 
@@ -155,6 +164,26 @@ function parseSizes(value: unknown): SizeEntry[] {
     const price = numberValue(record.price ?? record.price_pkr);
     return label ? [{ label, price }] : [];
   });
+}
+
+function getProductSizeEntries(product: ProductRecord): SizeEntry[] {
+  const savedSizes = parseSizes(product.sizes);
+  const prices: Record<string, number> = {};
+  if (savedSizes.length > 0) {
+    for (const size of savedSizes) {
+      prices[size.label] = size.price;
+    }
+  } else {
+    for (const [label, rawPrice] of [
+      ["50ml", product.price_50ml],
+      ["100ml", product.price_100ml],
+      ["12ml Attar", product.price_attar],
+    ] as const) {
+      const price = numberValue(rawPrice);
+      if (price > 0) prices[label] = price;
+    }
+  }
+  return getSizePrices(prices);
 }
 
 export default function AdminDashboardPage() {
@@ -379,7 +408,7 @@ export default function AdminDashboardPage() {
   };
 
   const openEditProduct = (product: ProductRecord) => {
-    const sizes = parseSizes(product.sizes);
+    const sizes = getProductSizeEntries(product);
     setEditingProduct(product);
     clearSelectedImage();
     setProductForm({
@@ -398,13 +427,12 @@ export default function AdminDashboardPage() {
       heartNotes: textArray(product.middle_notes).join(", "),
       baseNotes: textArray(product.base_notes).join(", "),
       imageUrl: String(product.image_url ?? ""),
-      price: String(
-        sizes[0]?.price ||
-          numberValue(product.price_50ml) ||
-          numberValue(product.price_100ml) ||
-          numberValue(product.price_attar),
-      ),
-      sizes: sizes.map((size) => size.label).join(", "),
+      isHot: product.is_hot === true,
+      showInCatalog: product.show_in_catalog !== false,
+      sizes: sizes.map((size) => ({
+        label: size.label,
+        price: String(size.price),
+      })),
       inStock: product.in_stock !== false,
     });
     setProductModal("edit");
@@ -452,18 +480,24 @@ export default function AdminDashboardPage() {
 
     const name = productForm.name.trim();
     const slug = slugify(productForm.slug || name);
-    const basePrice = numberValue(productForm.price);
-    const sizeLabels = productForm.sizes
-      .split(",")
-      .map((label) => label.trim())
-      .filter(Boolean);
-    const sizes = sizeLabels.map((label) => ({
-      label,
-      price: basePrice,
+    const sizes = productForm.sizes.map((size) => ({
+      label: size.label.trim(),
+      price: Number(size.price),
     }));
+    const sizeLabels = sizes.map((size) => size.label.toLowerCase());
 
-    if (!name || !slug || basePrice <= 0) {
-      setToast("Name, slug, and a valid base price are required.");
+    if (
+      !name ||
+      !slug ||
+      sizes.length === 0 ||
+      sizes.some(
+        (size) => !size.label || !Number.isFinite(size.price) || size.price <= 0,
+      ) ||
+      new Set(sizeLabels).size !== sizeLabels.length
+    ) {
+      setToast(
+        "Name, slug, and at least one size with a unique label and valid price are required.",
+      );
       return;
     }
 
@@ -486,6 +520,8 @@ export default function AdminDashboardPage() {
         middle_notes: textArray(productForm.heartNotes),
         base_notes: textArray(productForm.baseNotes),
         image_url: imageUrl || null,
+        is_hot: productForm.isHot,
+        show_in_catalog: productForm.showInCatalog,
         sizes,
         in_stock: productForm.inStock,
       };
@@ -808,7 +844,7 @@ export default function AdminDashboardPage() {
             ) : (
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => {
-                  const sizes = parseSizes(product.sizes);
+                  const sizes = getProductSizeEntries(product);
                   const id = String(product.id ?? product.slug ?? "");
                   return (
                     <article className="overflow-hidden border border-white/10 bg-[#161616]" key={id}>
@@ -827,6 +863,20 @@ export default function AdminDashboardPage() {
                             <Box size={28} />
                           </div>
                         )}
+                        <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
+                          {product.is_hot === true && (
+                            <span className="border border-[#D4AF37]/35 bg-[#0A0A0A]/80 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#E5C76B]">
+                              Hot / Slider
+                            </span>
+                          )}
+                          <span className={`border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] ${
+                            product.show_in_catalog === false
+                              ? "border-white/10 bg-[#0A0A0A]/80 text-[#9E9A90]"
+                              : "border-[#D4AF37]/25 bg-[#0A0A0A]/80 text-[#D4AF37]"
+                          }`}>
+                            {product.show_in_catalog === false ? "Hidden from catalog" : "In catalog"}
+                          </span>
+                        </div>
                         <span className={`absolute right-3 top-3 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${
                           product.in_stock !== false
                             ? "bg-emerald-500/15 text-emerald-300"
@@ -840,13 +890,13 @@ export default function AdminDashboardPage() {
                           {product.category ?? "Unisex"} · {product.fragrance_family ?? product.family ?? "Fresh"}
                         </p>
                         <h3 className="mt-1 font-display text-2xl">{product.name}</h3>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {sizes.length > 0 ? sizes.map((size) => (
-                            <span className="border border-white/10 px-2 py-1 text-[10px] text-[#9E9A90]" key={size.label}>
-                              {size.label} · {formatPKR(size.price)}
-                            </span>
-                          )) : <span className="text-xs text-[#777267]">No sizes set</span>}
-                        </div>
+                        <p className="mt-3 text-xs leading-5 text-[#9E9A90]">
+                          {sizes.length > 0
+                            ? sizes
+                                .map((size) => `${size.label}: ${formatPKR(size.price)}`)
+                                .join(" · ")
+                            : "No sizes set"}
+                        </p>
                         <div className="mt-4 grid grid-cols-3 gap-2">
                           <button
                             className="flex h-9 items-center justify-center gap-1 border border-white/10 text-[10px] text-[#9E9A90] hover:text-[#F5F2EB]"
@@ -1059,26 +1109,136 @@ export default function AdminDashboardPage() {
                   />
                 </label>
               </div>
-              <label className="text-xs text-[#9E9A90]">
-                Base Price (PKR)
-                <input
-                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
-                  min="1"
-                  onChange={(event) => setProductForm((current) => ({ ...current, price: event.target.value }))}
-                  required
-                  type="number"
-                  value={productForm.price}
-                />
-              </label>
-              <label className="text-xs text-[#9E9A90]">
-                Sizes
-                <input
-                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
-                  onChange={(event) => setProductForm((current) => ({ ...current, sizes: event.target.value }))}
-                  placeholder="30ml, 50ml, 100ml"
-                  value={productForm.sizes}
-                />
-              </label>
+              <div className="space-y-3 sm:col-span-2">
+                <div>
+                  <h3 className="text-xs font-medium text-[#F5F2EB]">
+                    Sizes &amp; Prices
+                  </h3>
+                  <p className="mt-1 text-[11px] text-[#9E9A90]">
+                    Set the exact price for each available size.
+                  </p>
+                </div>
+                {productForm.sizes.map((size, index) => (
+                  <div
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2"
+                    key={index}
+                  >
+                    <label className="min-w-0 text-[11px] text-[#9E9A90]">
+                      Size (ml)
+                      <input
+                        className="mt-1 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm text-[#F5F2EB]"
+                        onChange={(event) =>
+                          setProductForm((current) => ({
+                            ...current,
+                            sizes: current.sizes.map((entry, entryIndex) =>
+                              entryIndex === index
+                                ? { ...entry, label: event.target.value }
+                                : entry,
+                            ),
+                          }))
+                        }
+                        placeholder="10ml"
+                        required
+                        type="text"
+                        value={size.label}
+                      />
+                    </label>
+                    <label className="min-w-0 text-[11px] text-[#9E9A90]">
+                      Price (PKR)
+                      <input
+                        className="mt-1 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm text-[#F5F2EB]"
+                        min="0.01"
+                        onChange={(event) =>
+                          setProductForm((current) => ({
+                            ...current,
+                            sizes: current.sizes.map((entry, entryIndex) =>
+                              entryIndex === index
+                                ? { ...entry, price: event.target.value }
+                                : entry,
+                            ),
+                          }))
+                        }
+                        placeholder="500"
+                        required
+                        step="any"
+                        type="number"
+                        value={size.price}
+                      />
+                    </label>
+                    <button
+                      aria-label={`Remove size ${size.label || index + 1}`}
+                      className="h-11 border border-red-400/20 px-3 text-xs text-red-300 transition hover:bg-red-400/10"
+                      onClick={() =>
+                        setProductForm((current) => ({
+                          ...current,
+                          sizes: current.sizes.filter(
+                            (_, entryIndex) => entryIndex !== index,
+                          ),
+                        }))
+                      }
+                      type="button"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="min-h-10 border border-[#D4AF37]/30 px-3 text-xs text-[#E5C76B] transition hover:bg-[#D4AF37]/10"
+                  onClick={() =>
+                    setProductForm((current) => ({
+                      ...current,
+                      sizes: [...current.sizes, { label: "", price: "" }],
+                    }))
+                  }
+                  type="button"
+                >
+                  + Add Size
+                </button>
+              </div>
+              <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+                <label className="flex min-h-16 cursor-pointer items-start gap-3 border border-white/10 bg-[#0F0F0F] p-3">
+                  <input
+                    checked={productForm.isHot}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#D4AF37]"
+                    onChange={(event) =>
+                      setProductForm((current) => ({
+                        ...current,
+                        isHot: event.target.checked,
+                      }))
+                    }
+                    type="checkbox"
+                  />
+                  <span>
+                    <span className="block text-xs font-medium text-[#F5F2EB]">
+                      Top Hero Slider (Hot Product)
+                    </span>
+                    <span className="mt-1 block text-[11px] leading-4 text-[#9E9A90]">
+                      Include this perfume in the Hero bottle slider.
+                    </span>
+                  </span>
+                </label>
+                <label className="flex min-h-16 cursor-pointer items-start gap-3 border border-white/10 bg-[#0F0F0F] p-3">
+                  <input
+                    checked={productForm.showInCatalog}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#D4AF37]"
+                    onChange={(event) =>
+                      setProductForm((current) => ({
+                        ...current,
+                        showInCatalog: event.target.checked,
+                      }))
+                    }
+                    type="checkbox"
+                  />
+                  <span>
+                    <span className="block text-xs font-medium text-[#F5F2EB]">
+                      Regular Catalog List
+                    </span>
+                    <span className="mt-1 block text-[11px] leading-4 text-[#9E9A90]">
+                      Show this perfume in the collection grid.
+                    </span>
+                  </span>
+                </label>
+              </div>
               <label className="flex items-center gap-3 text-xs text-[#9E9A90] sm:col-span-2">
                 <input
                   checked={productForm.inStock}

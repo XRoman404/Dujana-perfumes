@@ -4,7 +4,6 @@ import type {
   FragranceFamily,
   Perfume,
   PerfumeCategory,
-  SizeOption,
 } from "@/types/perfume";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -92,7 +91,7 @@ export async function uploadProductImage(file: File): Promise<string> {
   return data.publicUrl;
 }
 
-const categories: PerfumeCategory[] = ["Men", "Women", "Unisex"];
+const categories: PerfumeCategory[] = ["Men", "Women", "Unisex", "Attar"];
 const families: FragranceFamily[] = [
   "Oud",
   "Woody",
@@ -100,8 +99,6 @@ const families: FragranceFamily[] = [
   "Fresh",
   "Floral",
 ];
-const sizes: SizeOption[] = ["50ml", "100ml", "12ml Attar"];
-
 export function formatSupabaseError(error: unknown): string {
   if (!error || typeof error !== "object") {
     return "Unknown Supabase error";
@@ -168,18 +165,36 @@ function mapRecord(record: Record<string, unknown>): Perfume | null {
     record.prices && typeof record.prices === "object"
       ? (record.prices as Record<string, unknown>)
       : null;
-  const priceKeys: Record<SizeOption, string[]> = {
-    "50ml": ["50ml", "price_50ml", "price50ml"],
-    "100ml": ["100ml", "price_100ml", "price100ml"],
-    "12ml Attar": ["12ml Attar", "price_attar", "price12mlAttar", "attar"],
-  };
-  const prices = {} as Record<SizeOption, number>;
-  for (const size of sizes) {
-    const directValues = priceKeys[size].map((key) => record[key]);
-    const jsonValues = pricesRecord
-      ? priceKeys[size].map((key) => pricesRecord[key])
-      : [];
-    prices[size] = numberValue(...directValues, ...jsonValues);
+  const storedPrices: Record<string, number> = {};
+  if (Array.isArray(record.sizes)) {
+    for (const entry of record.sizes) {
+      if (!entry || typeof entry !== "object") continue;
+      const sizeRecord = entry as Record<string, unknown>;
+      const label = String(sizeRecord.label ?? sizeRecord.size ?? "").trim();
+      const price = numberValue(sizeRecord.price ?? sizeRecord.price_pkr);
+      if (label && price > 0) storedPrices[label] = price;
+    }
+  }
+
+  const prices: Record<string, number> =
+    Object.keys(storedPrices).length > 0 ? storedPrices : {};
+  if (Object.keys(prices).length === 0) {
+    if (pricesRecord) {
+      for (const [label, rawPrice] of Object.entries(pricesRecord)) {
+        const price = numberValue(rawPrice);
+        if (label.trim() && price > 0) prices[label.trim()] = price;
+      }
+    }
+
+    const legacyPrices: Record<string, unknown> = {
+      "50ml": record.price_50ml,
+      "100ml": record.price_100ml,
+      "12ml Attar": record.price_attar,
+    };
+    for (const [label, rawPrice] of Object.entries(legacyPrices)) {
+      const price = numberValue(rawPrice);
+      if (price > 0 && prices[label] === undefined) prices[label] = price;
+    }
   }
 
   const notes =
@@ -219,6 +234,8 @@ function mapRecord(record: Record<string, unknown>): Perfume | null {
     prices,
     accent: String(record.accent ?? record.accent_color ?? "#9d6c3e"),
     imageUrl: String(record.image_url ?? record.imageUrl ?? "").trim() || undefined,
+    isHot: record.is_hot === true,
+    showInCatalog: record.show_in_catalog !== false,
     featured: record.featured === true,
     in_stock:
       record.in_stock === undefined

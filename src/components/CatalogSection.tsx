@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { PerfumeDetailModal } from "@/components/PerfumeDetailModal";
 import { fetchCatalogProducts } from "@/lib/supabase";
 import { useCart } from "@/context/CartContext";
-import { formatPKR } from "@/lib/currency";
+import { formatPKR, getSizePrices } from "@/lib/currency";
 import type {
   FragranceFamily,
   Perfume,
@@ -16,8 +17,6 @@ import type {
 
 const categories = ["All", "Men", "Women", "Unisex", "Attar"] as const;
 const families = ["All", "Oud", "Woody", "Oriental", "Fresh", "Floral"] as const;
-const sizes: SizeOption[] = ["50ml", "100ml", "12ml Attar"];
-
 export function CatalogSection() {
   const [perfumes, setPerfumes] = useState<Perfume[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,11 +41,15 @@ export function CatalogSection() {
 
   const visiblePerfumes = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return perfumes.filter((perfume) => {
+    return perfumes.filter((perfume) => perfume.showInCatalog !== false).filter((perfume) => {
       const matchesCategory =
         category === "All" ||
-        (category === "Attar" && perfume.prices["12ml Attar"] > 0) ||
-        perfume.category === (category as PerfumeCategory);
+        (category === "Attar"
+          ? perfume.category === "Attar" ||
+            Object.keys(perfume.prices).some((label) =>
+              label.toLowerCase().includes("attar"),
+            )
+          : perfume.category === (category as PerfumeCategory));
       const matchesFamily =
         family === "All" || perfume.family === (family as FragranceFamily);
       const searchable = [
@@ -157,7 +160,11 @@ export function CatalogSection() {
       ) : visiblePerfumes.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {visiblePerfumes.map((perfume, index) => {
-            const size = selectedSizes[perfume.id] ?? "50ml";
+            const sizeOptions = getSizePrices(perfume.prices);
+            const selectedSize =
+              sizeOptions.find(
+                (option) => option.label === selectedSizes[perfume.id],
+              ) ?? sizeOptions[0];
             return (
               <article
                 className="product-card group overflow-hidden border border-border bg-surface transition duration-300 hover:-translate-y-1 hover:border-gold/40"
@@ -170,23 +177,34 @@ export function CatalogSection() {
                   }}
                 >
                   {perfume.featured && (
-                    <span className="absolute left-4 top-4 border border-gold/35 bg-obsidian/55 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-gold">
+                    <span className="absolute left-4 top-4 z-10 border border-gold/35 bg-obsidian/55 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-gold">
                       Best seller
                     </span>
                   )}
                   {perfume.in_stock === false && (
-                    <span className="absolute bottom-4 left-4 border border-red-300/40 bg-obsidian/80 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-red-200">
+                    <span className="absolute bottom-4 left-4 z-10 border border-red-300/40 bg-obsidian/80 px-2.5 py-1 text-[9px] uppercase tracking-[0.16em] text-red-200">
                       Out of Stock
                     </span>
                   )}
-                  <span className="absolute right-4 top-4 text-[9px] uppercase tracking-[0.15em] text-white/40">
+                  <span className="absolute right-4 top-4 z-10 text-[9px] uppercase tracking-[0.15em] text-white/40">
                     No. 0{index + 1}
                   </span>
-                  <PerfumeBottle
-                    accent={perfume.accent}
-                    className="h-[225px] w-[160px]"
-                    id={`card-${perfume.id}`}
-                  />
+                  {perfume.imageUrl ? (
+                    <Image
+                      alt={`${perfume.name} perfume`}
+                      className="z-0 object-contain p-6"
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      src={perfume.imageUrl}
+                      unoptimized
+                    />
+                  ) : (
+                    <PerfumeBottle
+                      accent={perfume.accent}
+                      className="h-[225px] w-[160px]"
+                      id={`card-${perfume.id}`}
+                    />
+                  )}
                 </div>
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-2">
@@ -208,39 +226,53 @@ export function CatalogSection() {
                       <ArrowUpRight size={15} />
                     </button>
                   </div>
-                  <div className="mt-5 flex items-center justify-between gap-2">
-                    <label className="sr-only" htmlFor={`size-${perfume.id}`}>
-                      Size for {perfume.name}
-                    </label>
-                    <select
-                      className="h-9 min-w-0 border border-border bg-obsidian px-2 text-[11px] text-ivory outline-none focus:border-gold/60"
-                      id={`size-${perfume.id}`}
-                      onChange={(event) =>
-                        chooseSize(perfume.id, event.target.value as SizeOption)
-                      }
-                      value={size}
+                  <div className="mt-5">
+                    <p className="mb-2 text-[10px] uppercase tracking-[0.12em] text-muted">
+                      Choose a size
+                    </p>
+                    <div
+                      aria-label={`Sizes for ${perfume.name}`}
+                      className="flex flex-wrap gap-2"
+                      role="group"
                     >
-                      {sizes.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
+                      {sizeOptions.map((option) => (
+                        <button
+                          aria-pressed={selectedSize?.label === option.label}
+                          className={`min-h-9 rounded-full border px-3 text-[11px] transition ${
+                            selectedSize?.label === option.label
+                              ? "border-gold bg-gold/10 text-gold"
+                              : "border-border text-muted hover:border-gold/50 hover:text-ivory"
+                          }`}
+                          key={option.label}
+                          onClick={() => chooseSize(perfume.id, option.label)}
+                          type="button"
+                        >
+                          {option.label}
+                        </button>
                       ))}
-                    </select>
-                    <span className="text-xs font-medium text-ivory">
-                      {formatPKR(perfume.prices[size])}
-                    </span>
+                    </div>
+                    <p aria-live="polite" className="mt-3 text-sm font-medium text-ivory">
+                      {selectedSize
+                        ? formatPKR(selectedSize.price)
+                        : "Price on request"}
+                    </p>
                   </div>
                   <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
                     <button
                       className="h-10 bg-gold text-[10px] font-bold uppercase tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B] disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={perfume.in_stock === false}
+                      disabled={perfume.in_stock === false || !selectedSize}
                       onClick={() => {
-                        addItem(perfume.id, size);
+                        if (!selectedSize) return;
+                        addItem(perfume.id, selectedSize.label, selectedSize.price);
                         openCart();
                       }}
                       type="button"
                     >
-                      {perfume.in_stock === false ? "Out of Stock" : "Add to bag"}
+                      {perfume.in_stock === false
+                        ? "Out of Stock"
+                        : selectedSize
+                          ? "Add to bag"
+                          : "Unavailable"}
                     </button>
                     <button
                       className="h-10 border border-border px-3 text-[10px] uppercase tracking-[0.08em] text-muted transition hover:border-gold/60 hover:text-gold"
@@ -277,6 +309,7 @@ export function CatalogSection() {
 
       {selectedPerfume && (
         <PerfumeDetailModal
+          key={selectedPerfume.id}
           onClose={() => setSelectedPerfume(null)}
           perfume={selectedPerfume}
         />

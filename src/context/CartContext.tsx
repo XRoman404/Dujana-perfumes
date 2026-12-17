@@ -20,9 +20,14 @@ interface CartContextValue {
   subtotal: number;
   isCartOpen: boolean;
   catalog: Perfume[];
-  addItem: (perfumeId: string, size: SizeOption) => void;
-  removeItem: (perfumeId: string, size: SizeOption) => void;
-  updateQuantity: (perfumeId: string, size: SizeOption, quantity: number) => void;
+  addItem: (perfumeId: string, size: SizeOption, unitPrice: number) => void;
+  removeItem: (perfumeId: string, size: SizeOption, unitPrice: number) => void;
+  updateQuantity: (
+    perfumeId: string,
+    size: SizeOption,
+    unitPrice: number,
+    quantity: number,
+  ) => void;
   clearCart: () => void;
   openCart: () => void;
   closeCart: () => void;
@@ -30,23 +35,54 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "abu-dujana-cart";
-const sizes: SizeOption[] = ["50ml", "100ml", "12ml Attar"];
 const emptyCart: CartItem[] = [];
 let cartItems: CartItem[] = emptyCart;
 let cartInitialized = false;
 const cartListeners = new Set<() => void>();
 
-function isCartItem(value: unknown): value is CartItem {
-  if (!value || typeof value !== "object") return false;
-  const item = value as Record<string, unknown>;
-  return (
-    typeof item.perfumeId === "string" &&
-    typeof item.size === "string" &&
-    sizes.includes(item.size as SizeOption) &&
-    typeof item.quantity === "number" &&
-    Number.isInteger(item.quantity) &&
-    item.quantity > 0
-  );
+function parseCartItems(value: unknown): CartItem[] | null {
+  if (!Array.isArray(value)) return null;
+
+  const parsed: CartItem[] = [];
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== "object") return null;
+    const item = candidate as Record<string, unknown>;
+    if (
+      typeof item.perfumeId !== "string" ||
+      typeof item.size !== "string" ||
+      typeof item.quantity !== "number" ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1
+    ) {
+      return null;
+    }
+
+    let unitPrice: number;
+    if (item.unitPrice === undefined) {
+      const fallbackPerfume = fallbackPerfumes.find(
+        (perfume) => perfume.id === item.perfumeId,
+      );
+      const legacyPrice = fallbackPerfume?.prices[item.size];
+      if (typeof legacyPrice !== "number" || legacyPrice <= 0) return null;
+      unitPrice = legacyPrice;
+    } else if (
+      typeof item.unitPrice === "number" &&
+      Number.isFinite(item.unitPrice) &&
+      item.unitPrice > 0
+    ) {
+      unitPrice = item.unitPrice;
+    } else {
+      return null;
+    }
+
+    parsed.push({
+      perfumeId: item.perfumeId,
+      size: item.size,
+      unitPrice,
+      quantity: item.quantity,
+    });
+  }
+  return parsed;
 }
 
 function getCartSnapshot() {
@@ -56,9 +92,12 @@ function getCartSnapshot() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.every(isCartItem)) {
+        const parsed = parseCartItems(JSON.parse(saved));
+        if (parsed) {
           cartItems = parsed;
+          if (JSON.stringify(parsed) !== saved) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
         } else {
           console.error("Saved cart data is invalid and was ignored.");
         }
@@ -79,8 +118,8 @@ function subscribeToCart(listener: () => void) {
   const handleStorage = (event: StorageEvent) => {
     if (event.key !== STORAGE_KEY && event.key !== null) return;
     try {
-      const parsed: unknown = event.newValue ? JSON.parse(event.newValue) : [];
-      if (Array.isArray(parsed) && parsed.every(isCartItem)) {
+      const parsed = parseCartItems(event.newValue ? JSON.parse(event.newValue) : []);
+      if (parsed) {
         cartItems = parsed;
         listener();
       } else {
@@ -128,37 +167,53 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const addItem = useCallback((perfumeId: string, size: SizeOption) => {
+  const addItem = useCallback((perfumeId: string, size: SizeOption, unitPrice: number) => {
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      throw new Error("Cart item price must be greater than zero.");
+    }
     updateCartItems((current) => {
       const match = current.find(
-        (item) => item.perfumeId === perfumeId && item.size === size,
+        (item) =>
+          item.perfumeId === perfumeId &&
+          item.size === size &&
+          item.unitPrice === unitPrice,
       );
       if (match) {
         return current.map((item) =>
           item === match ? { ...item, quantity: item.quantity + 1 } : item,
         );
       }
-      return [...current, { perfumeId, size, quantity: 1 }];
+      return [...current, { perfumeId, size, unitPrice, quantity: 1 }];
     });
   }, []);
 
-  const removeItem = useCallback((perfumeId: string, size: SizeOption) => {
+  const removeItem = useCallback((perfumeId: string, size: SizeOption, unitPrice: number) => {
     updateCartItems((current) =>
       current.filter(
-        (item) => item.perfumeId !== perfumeId || item.size !== size,
+        (item) =>
+          item.perfumeId !== perfumeId ||
+          item.size !== size ||
+          item.unitPrice !== unitPrice,
       ),
     );
   }, []);
 
   const updateQuantity = useCallback(
-    (perfumeId: string, size: SizeOption, quantity: number) => {
+    (
+      perfumeId: string,
+      size: SizeOption,
+      unitPrice: number,
+      quantity: number,
+    ) => {
       if (quantity < 1) {
-        removeItem(perfumeId, size);
+        removeItem(perfumeId, size, unitPrice);
         return;
       }
       updateCartItems((current) =>
         current.map((item) =>
-          item.perfumeId === perfumeId && item.size === size
+          item.perfumeId === perfumeId &&
+          item.size === size &&
+          item.unitPrice === unitPrice
             ? { ...item, quantity }
             : item,
         ),
@@ -169,10 +224,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => updateCartItems(() => []), []);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
-  const subtotal = items.reduce((total, item) => {
-    const perfume = catalog.find((entry) => entry.id === item.perfumeId);
-    return total + (perfume ? perfume.prices[item.size] * item.quantity : 0);
-  }, 0);
+  const subtotal = items.reduce(
+    (total, item) => total + item.unitPrice * item.quantity,
+    0,
+  );
 
   const value = useMemo(
     () => ({

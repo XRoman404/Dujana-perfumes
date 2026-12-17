@@ -19,19 +19,38 @@ var _s = __turbopack_context__.k.signature(), _s1 = __turbopack_context__.k.sign
 ;
 const CartContext = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["createContext"])(null);
 const STORAGE_KEY = "abu-dujana-cart";
-const sizes = [
-    "50ml",
-    "100ml",
-    "12ml Attar"
-];
 const emptyCart = [];
 let cartItems = emptyCart;
 let cartInitialized = false;
 const cartListeners = new Set();
-function isCartItem(value) {
-    if (!value || typeof value !== "object") return false;
-    const item = value;
-    return typeof item.perfumeId === "string" && typeof item.size === "string" && sizes.includes(item.size) && typeof item.quantity === "number" && Number.isInteger(item.quantity) && item.quantity > 0;
+function parseCartItems(value) {
+    if (!Array.isArray(value)) return null;
+    const parsed = [];
+    for (const candidate of value){
+        if (!candidate || typeof candidate !== "object") return null;
+        const item = candidate;
+        if (typeof item.perfumeId !== "string" || typeof item.size !== "string" || typeof item.quantity !== "number" || !Number.isInteger(item.quantity) || item.quantity < 1) {
+            return null;
+        }
+        let unitPrice;
+        if (item.unitPrice === undefined) {
+            const fallbackPerfume = __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["perfumes"].find((perfume)=>perfume.id === item.perfumeId);
+            const legacyPrice = fallbackPerfume?.prices[item.size];
+            if (typeof legacyPrice !== "number" || legacyPrice <= 0) return null;
+            unitPrice = legacyPrice;
+        } else if (typeof item.unitPrice === "number" && Number.isFinite(item.unitPrice) && item.unitPrice > 0) {
+            unitPrice = item.unitPrice;
+        } else {
+            return null;
+        }
+        parsed.push({
+            perfumeId: item.perfumeId,
+            size: item.size,
+            unitPrice,
+            quantity: item.quantity
+        });
+    }
+    return parsed;
 }
 function getCartSnapshot() {
     if ("TURBOPACK compile-time falsy", 0) //TURBOPACK unreachable
@@ -41,9 +60,12 @@ function getCartSnapshot() {
         try {
             const saved = window.localStorage.getItem(STORAGE_KEY);
             if (saved) {
-                const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed) && parsed.every(isCartItem)) {
+                const parsed = parseCartItems(JSON.parse(saved));
+                if (parsed) {
                     cartItems = parsed;
+                    if (JSON.stringify(parsed) !== saved) {
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+                    }
                 } else {
                     console.error("Saved cart data is invalid and was ignored.");
                 }
@@ -62,8 +84,8 @@ function subscribeToCart(listener) {
     const handleStorage = (event)=>{
         if (event.key !== STORAGE_KEY && event.key !== null) return;
         try {
-            const parsed = event.newValue ? JSON.parse(event.newValue) : [];
-            if (Array.isArray(parsed) && parsed.every(isCartItem)) {
+            const parsed = parseCartItems(event.newValue ? JSON.parse(event.newValue) : []);
+            if (parsed) {
                 cartItems = parsed;
                 listener();
             } else {
@@ -109,11 +131,14 @@ function CartProvider({ children }) {
         }
     }["CartProvider.useEffect"], []);
     const addItem = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
-        "CartProvider.useCallback[addItem]": (perfumeId, size)=>{
+        "CartProvider.useCallback[addItem]": (perfumeId, size, unitPrice)=>{
+            if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+                throw new Error("Cart item price must be greater than zero.");
+            }
             updateCartItems({
                 "CartProvider.useCallback[addItem]": (current)=>{
                     const match = current.find({
-                        "CartProvider.useCallback[addItem].match": (item)=>item.perfumeId === perfumeId && item.size === size
+                        "CartProvider.useCallback[addItem].match": (item)=>item.perfumeId === perfumeId && item.size === size && item.unitPrice === unitPrice
                     }["CartProvider.useCallback[addItem].match"]);
                     if (match) {
                         return current.map({
@@ -128,6 +153,7 @@ function CartProvider({ children }) {
                         {
                             perfumeId,
                             size,
+                            unitPrice,
                             quantity: 1
                         }
                     ];
@@ -136,23 +162,23 @@ function CartProvider({ children }) {
         }
     }["CartProvider.useCallback[addItem]"], []);
     const removeItem = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
-        "CartProvider.useCallback[removeItem]": (perfumeId, size)=>{
+        "CartProvider.useCallback[removeItem]": (perfumeId, size, unitPrice)=>{
             updateCartItems({
                 "CartProvider.useCallback[removeItem]": (current)=>current.filter({
-                        "CartProvider.useCallback[removeItem]": (item)=>item.perfumeId !== perfumeId || item.size !== size
+                        "CartProvider.useCallback[removeItem]": (item)=>item.perfumeId !== perfumeId || item.size !== size || item.unitPrice !== unitPrice
                     }["CartProvider.useCallback[removeItem]"])
             }["CartProvider.useCallback[removeItem]"]);
         }
     }["CartProvider.useCallback[removeItem]"], []);
     const updateQuantity = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
-        "CartProvider.useCallback[updateQuantity]": (perfumeId, size, quantity)=>{
+        "CartProvider.useCallback[updateQuantity]": (perfumeId, size, unitPrice, quantity)=>{
             if (quantity < 1) {
-                removeItem(perfumeId, size);
+                removeItem(perfumeId, size, unitPrice);
                 return;
             }
             updateCartItems({
                 "CartProvider.useCallback[updateQuantity]": (current)=>current.map({
-                        "CartProvider.useCallback[updateQuantity]": (item)=>item.perfumeId === perfumeId && item.size === size ? {
+                        "CartProvider.useCallback[updateQuantity]": (item)=>item.perfumeId === perfumeId && item.size === size && item.unitPrice === unitPrice ? {
                                 ...item,
                                 quantity
                             } : item
@@ -168,10 +194,7 @@ function CartProvider({ children }) {
             }["CartProvider.useCallback[clearCart]"])
     }["CartProvider.useCallback[clearCart]"], []);
     const itemCount = items.reduce((total, item)=>total + item.quantity, 0);
-    const subtotal = items.reduce((total, item)=>{
-        const perfume = catalog.find((entry)=>entry.id === item.perfumeId);
-        return total + (perfume ? perfume.prices[item.size] * item.quantity : 0);
-    }, 0);
+    const subtotal = items.reduce((total, item)=>total + item.unitPrice * item.quantity, 0);
     const value = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])({
         "CartProvider.useMemo[value]": ()=>({
                 items,
@@ -206,7 +229,7 @@ function CartProvider({ children }) {
         children: children
     }, void 0, false, {
         fileName: "[project]/src/context/CartContext.tsx",
-        lineNumber: 204,
+        lineNumber: 259,
         columnNumber: 10
     }, this);
 }
@@ -570,7 +593,8 @@ async function uploadProductImage(file) {
 const categories = [
     "Men",
     "Women",
-    "Unisex"
+    "Unisex",
+    "Attar"
 ];
 const families = [
     "Oud",
@@ -578,11 +602,6 @@ const families = [
     "Oriental",
     "Fresh",
     "Floral"
-];
-const sizes = [
-    "50ml",
-    "100ml",
-    "12ml Attar"
 ];
 function formatSupabaseError(error) {
     if (!error || typeof error !== "object") {
@@ -626,29 +645,33 @@ function mapRecord(record) {
     const familyValue = String(record.family ?? record.fragrance_family ?? "Fresh");
     const family = families.includes(familyValue) ? familyValue : "Fresh";
     const pricesRecord = record.prices && typeof record.prices === "object" ? record.prices : null;
-    const priceKeys = {
-        "50ml": [
-            "50ml",
-            "price_50ml",
-            "price50ml"
-        ],
-        "100ml": [
-            "100ml",
-            "price_100ml",
-            "price100ml"
-        ],
-        "12ml Attar": [
-            "12ml Attar",
-            "price_attar",
-            "price12mlAttar",
-            "attar"
-        ]
-    };
-    const prices = {};
-    for (const size of sizes){
-        const directValues = priceKeys[size].map((key)=>record[key]);
-        const jsonValues = pricesRecord ? priceKeys[size].map((key)=>pricesRecord[key]) : [];
-        prices[size] = numberValue(...directValues, ...jsonValues);
+    const storedPrices = {};
+    if (Array.isArray(record.sizes)) {
+        for (const entry of record.sizes){
+            if (!entry || typeof entry !== "object") continue;
+            const sizeRecord = entry;
+            const label = String(sizeRecord.label ?? sizeRecord.size ?? "").trim();
+            const price = numberValue(sizeRecord.price ?? sizeRecord.price_pkr);
+            if (label && price > 0) storedPrices[label] = price;
+        }
+    }
+    const prices = Object.keys(storedPrices).length > 0 ? storedPrices : {};
+    if (Object.keys(prices).length === 0) {
+        if (pricesRecord) {
+            for (const [label, rawPrice] of Object.entries(pricesRecord)){
+                const price = numberValue(rawPrice);
+                if (label.trim() && price > 0) prices[label.trim()] = price;
+            }
+        }
+        const legacyPrices = {
+            "50ml": record.price_50ml,
+            "100ml": record.price_100ml,
+            "12ml Attar": record.price_attar
+        };
+        for (const [label, rawPrice] of Object.entries(legacyPrices)){
+            const price = numberValue(rawPrice);
+            if (price > 0 && prices[label] === undefined) prices[label] = price;
+        }
     }
     const notes = record.notes && typeof record.notes === "object" ? record.notes : null;
     const topNotes = textArray(record.top_notes ?? record.topNotes ?? notes?.top);
@@ -678,6 +701,8 @@ function mapRecord(record) {
         prices,
         accent: String(record.accent ?? record.accent_color ?? "#9d6c3e"),
         imageUrl: String(record.image_url ?? record.imageUrl ?? "").trim() || undefined,
+        isHot: record.is_hot === true,
+        showInCatalog: record.show_in_catalog !== false,
         featured: record.featured === true,
         in_stock: record.in_stock === undefined ? true : record.in_stock === true || record.in_stock === "true" || record.in_stock === 1 || record.in_stock === "1"
     };

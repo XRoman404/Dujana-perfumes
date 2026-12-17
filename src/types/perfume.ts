@@ -1,6 +1,6 @@
-export type SizeOption = "50ml" | "100ml" | "12ml Attar";
+export type SizeOption = string;
 
-export type PerfumeCategory = "Men" | "Women" | "Unisex";
+export type PerfumeCategory = "Men" | "Women" | "Unisex" | "Attar";
 
 export type FragranceFamily =
   | "Oud"
@@ -25,9 +25,11 @@ export interface Perfume {
   notes: FragranceNote;
   lastingHours: string;
   projection: "Intimate" | "Moderate" | "Strong" | "Powerful";
-  prices: Record<SizeOption, number>;
+  prices: Record<string, number>;
   accent: string;
   imageUrl?: string;
+  isHot?: boolean;
+  showInCatalog?: boolean;
   featured?: boolean;
   in_stock?: boolean;
 }
@@ -35,6 +37,7 @@ export interface Perfume {
 export interface CartItem {
   perfumeId: string;
   size: SizeOption;
+  unitPrice: number;
   quantity: number;
 }
 

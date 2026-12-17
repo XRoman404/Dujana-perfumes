@@ -19,6 +19,8 @@ create table if not exists public.products (
   price_attar integer not null default 0,
   accent text not null default '#9d6c3e',
   featured boolean not null default false,
+  is_hot boolean not null default false,
+  show_in_catalog boolean not null default true,
   in_stock boolean not null default true,
   created_at timestamptz not null default timezone('utc', now())
 );
@@ -42,6 +44,8 @@ alter table public.products add column if not exists price_100ml integer not nul
 alter table public.products add column if not exists price_attar integer not null default 0;
 alter table public.products add column if not exists accent text not null default '#9d6c3e';
 alter table public.products add column if not exists featured boolean not null default false;
+alter table public.products add column if not exists is_hot boolean not null default false;
+alter table public.products add column if not exists show_in_catalog boolean not null default true;
 alter table public.products add column if not exists in_stock boolean not null default true;
 alter table public.products add column if not exists created_at timestamptz not null default timezone('utc', now());
 

@@ -8,11 +8,9 @@ import { perfumes as fallbackPerfumes } from "@/data/perfumes";
 import { fetchCatalogProducts } from "@/lib/supabase";
 import type { Perfume } from "@/types/perfume";
 
-const MAX_SLIDES = 5;
-
 function selectSlides(products: Perfume[]) {
-  const featured = products.filter((perfume) => perfume.featured);
-  return (featured.length > 0 ? featured : products).slice(0, MAX_SLIDES);
+  const hotProducts = products.filter((perfume) => perfume.isHot === true);
+  return hotProducts.length > 0 ? hotProducts : products.slice(0, 3);
 }
 
 export function Hero() {

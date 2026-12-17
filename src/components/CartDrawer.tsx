@@ -109,8 +109,8 @@ export function CartDrawer() {
     const orderLines = items.map((item) => {
       const perfume = catalog.find((entry) => entry.id === item.perfumeId);
       if (!perfume) return "";
-      return `• ${perfume.name} (${item.size}) × ${item.quantity} — ${formatPKR(
-        perfume.prices[item.size] * item.quantity,
+      return `• ${perfume.name} (${item.size}) x ${item.quantity} = ${formatPKR(
+        item.unitPrice * item.quantity,
       )}`;
     }).filter(Boolean);
     if (orderLines.length !== items.length) {
@@ -149,14 +149,13 @@ export function CartDrawer() {
 
     const orderItems = items.map((item) => {
       const perfume = catalog.find((entry) => entry.id === item.perfumeId);
-      const unitPrice = perfume?.prices[item.size] ?? 0;
       return {
         perfume_id: item.perfumeId,
         name: perfume?.name ?? item.perfumeId,
         size: item.size,
         quantity: item.quantity,
-        unit_price_pkr: unitPrice,
-        line_total_pkr: unitPrice * item.quantity,
+        unit_price_pkr: item.unitPrice,
+        line_total_pkr: item.unitPrice * item.quantity,
       };
     });
 
@@ -302,7 +301,7 @@ export function CartDrawer() {
                   return (
                     <article
                       className="flex gap-4 border-b border-border pb-4"
-                      key={`${item.perfumeId}-${item.size}`}
+                      key={`${item.perfumeId}-${item.size}-${item.unitPrice}`}
                     >
                       <div
                         className="grid h-[92px] w-[76px] shrink-0 place-items-center"
@@ -329,7 +328,9 @@ export function CartDrawer() {
                           <button
                             aria-label={`Remove ${perfume.name} from bag`}
                             className="grid h-8 w-8 shrink-0 place-items-center text-muted hover:text-red-300"
-                            onClick={() => removeItem(item.perfumeId, item.size)}
+                            onClick={() =>
+                              removeItem(item.perfumeId, item.size, item.unitPrice)
+                            }
                             type="button"
                           >
                             <Trash2 size={15} />
@@ -344,6 +345,7 @@ export function CartDrawer() {
                                 updateQuantity(
                                   item.perfumeId,
                                   item.size,
+                                  item.unitPrice,
                                   item.quantity - 1,
                                 )
                               }
@@ -359,6 +361,7 @@ export function CartDrawer() {
                                 updateQuantity(
                                   item.perfumeId,
                                   item.size,
+                                  item.unitPrice,
                                   item.quantity + 1,
                                 )
                               }
@@ -367,7 +370,7 @@ export function CartDrawer() {
                               <Plus size={12} />
                             </button>
                           </div>
-                          <span className="text-xs">{formatPKR(perfume.prices[item.size] * item.quantity)}</span>
+                          <span className="text-xs">{formatPKR(item.unitPrice * item.quantity)}</span>
                         </div>
                       </div>
                     </article>
