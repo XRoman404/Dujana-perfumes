@@ -1,9 +1,66 @@
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { perfumes } from "@/data/perfumes";
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
+import { perfumes as fallbackPerfumes } from "@/data/perfumes";
+import { fetchCatalogProducts } from "@/lib/supabase";
+import type { Perfume } from "@/types/perfume";
+
+const MAX_SLIDES = 5;
+
+function selectSlides(products: Perfume[]) {
+  const featured = products.filter((perfume) => perfume.featured);
+  return (featured.length > 0 ? featured : products).slice(0, MAX_SLIDES);
+}
 
 export function Hero() {
-  const signature = perfumes[0];
+  const [slides, setSlides] = useState(() => selectSlides(fallbackPerfumes));
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchCatalogProducts().then((products) => {
+      if (!active) return;
+      setSlides(selectSlides(products));
+      setActiveIndex(0);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (paused || slides.length < 2) return;
+    const intervalId = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % slides.length);
+    }, 4000);
+    return () => window.clearInterval(intervalId);
+  }, [paused, slides.length]);
+
+  const showPrevious = () => {
+    setActiveIndex((current) => (current - 1 + slides.length) % slides.length);
+  };
+  const showNext = () => {
+    setActiveIndex((current) => (current + 1) % slides.length);
+  };
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = event.changedTouches.item(0)?.clientX ?? null;
+  };
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartX.current;
+    const endX = event.changedTouches.item(0)?.clientX;
+    touchStartX.current = null;
+    if (startX === null || endX === undefined) return;
+
+    const distance = endX - startX;
+    if (Math.abs(distance) < 50) return;
+    if (distance < 0) showNext();
+    else showPrevious();
+  };
 
   return (
     <section className="relative isolate overflow-hidden border-b border-white/[0.06]">
@@ -44,25 +101,96 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="relative mx-auto flex h-[390px] w-full max-w-[500px] items-center justify-center sm:h-[480px]">
+        <div
+          aria-label="Featured perfumes"
+          aria-roledescription="carousel"
+          className="relative mx-auto flex h-[390px] w-full max-w-[500px] items-center justify-center sm:h-[480px]"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          role="region"
+        >
           <div className="absolute h-[300px] w-[300px] rounded-full border border-gold/10 sm:h-[390px] sm:w-[390px]" />
           <div className="absolute h-[250px] w-[250px] rounded-full border border-gold/10 sm:h-[330px] sm:w-[330px]" />
           <div className="absolute h-56 w-56 rounded-full bg-[#a06e34]/10 blur-[70px] sm:h-72 sm:w-72" />
-          <div className="relative z-10 h-[300px] w-[215px] sm:h-[365px] sm:w-[260px]">
-            <PerfumeBottle accent={signature.accent} className="h-full w-full" id="hero-oud" />
-          </div>
-          <div className="absolute bottom-8 right-0 hidden border-l border-gold/50 pl-4 sm:block">
-            <p className="font-display text-2xl text-ivory">{signature.name}</p>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted">
-              The signature collection
-            </p>
-          </div>
-          <span className="absolute left-2 top-14 font-display text-sm italic text-gold/50 sm:left-4 sm:top-20">
+          <span className="absolute left-2 top-14 z-10 font-display text-sm italic text-gold/50 sm:left-4 sm:top-20">
             Extrait de parfum
           </span>
+          <div
+            className="relative z-10 h-full w-full overflow-hidden touch-pan-y"
+            onTouchCancel={() => {
+              touchStartX.current = null;
+            }}
+            onTouchEnd={handleTouchEnd}
+            onTouchStart={handleTouchStart}
+          >
+            <div
+              className="flex h-full w-full transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+            >
+              {slides.map((slide, index) => (
+                <div
+                  aria-hidden={index !== activeIndex}
+                  aria-label={`${index + 1} of ${slides.length}: ${slide.name}`}
+                  aria-roledescription="slide"
+                  className="relative flex h-full w-full shrink-0 items-center justify-center"
+                  inert={index !== activeIndex}
+                  key={slide.id}
+                  role="group"
+                >
+                  {slide.imageUrl ? (
+                    <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
+                      <Image
+                        alt={`${slide.name} perfume bottle`}
+                        className="object-contain drop-shadow-2xl"
+                        fill
+                        loading={index === activeIndex ? "eager" : "lazy"}
+                        sizes="(max-width: 768px) 165px, 260px"
+                        src={slide.imageUrl}
+                        unoptimized
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
+                      <PerfumeBottle
+                        accent={slide.accent}
+                        className="h-full w-full"
+                        id={`hero-product-${slide.id}`}
+                      />
+                    </div>
+                  )}
+                  <div className="absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap text-center sm:bottom-8 sm:left-auto sm:right-0 sm:translate-x-0 sm:border-l sm:border-gold/50 sm:pl-4 sm:text-left">
+                    <p className="font-display text-2xl text-ivory">
+                      {slide.name}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted">
+                      {slide.id === "oud-al-sultan"
+                        ? "THE SIGNATURE COLLECTION"
+                        : slide.subtitle || `${slide.family} collection`}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <button
+            aria-label="Previous featured perfume"
+            className="absolute left-0 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center border border-gold/50 bg-obsidian/80 text-gold backdrop-blur transition hover:bg-gold hover:text-obsidian sm:left-2 sm:h-12 sm:w-12"
+            onClick={showPrevious}
+            type="button"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            aria-label="Next featured perfume"
+            className="absolute right-0 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center border border-gold/50 bg-obsidian/80 text-gold backdrop-blur transition hover:bg-gold hover:text-obsidian sm:right-2 sm:h-12 sm:w-12"
+            onClick={showNext}
+            type="button"
+          >
+            <ChevronRight size={20} />
+          </button>
           <a
             aria-label="Scroll to collection"
-            className="absolute bottom-5 left-1/2 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full border border-white/15 text-gold transition hover:border-gold"
+            className="absolute bottom-5 left-1/2 z-20 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full border border-white/15 bg-obsidian/50 text-gold transition hover:border-gold"
             href="#collection"
           >
             <ArrowDown size={16} />

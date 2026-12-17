@@ -1,12 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   Box,
   ChevronDown,
   Edit3,
   ExternalLink,
+  ImagePlus,
   LoaderCircle,
   LogOut,
   PackagePlus,
@@ -17,8 +27,8 @@ import {
 import { formatPKR } from "@/lib/currency";
 import {
   formatSupabaseError,
-  isSupabaseConfigured,
   supabase,
+  uploadProductImage,
 } from "@/lib/supabase";
 
 type OrderStatus = "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
@@ -149,13 +159,15 @@ function parseSizes(value: unknown): SizeEntry[] {
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(() => !supabase);
   const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    supabase ? "" : "Supabase is not configured.",
+  );
   const [toast, setToast] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatus, setOrderStatus] = useState<"All" | OrderStatus>("All");
@@ -163,25 +175,24 @@ export default function AdminDashboardPage() {
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [deleteProduct, setDeleteProduct] = useState<ProductRecord | null>(null);
   const [productForm, setProductForm] = useState<ProductForm>(emptyProductForm);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imagePreviewObjectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      setAuthReady(true);
-      return;
-    }
-    supabase.auth.getUser().then(({ data, error: authError }) => {
-      if (authError || !data.user) {
-        router.replace("/admin/login");
-        return;
+    return () => {
+      if (imagePreviewObjectUrlRef.current) {
+        URL.revokeObjectURL(imagePreviewObjectUrlRef.current);
       }
-      setAuthReady(true);
-    });
-  }, [router]);
+    };
+  }, []);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     if (!supabase) return;
     setLoadingOrders(true);
     setError("");
@@ -195,9 +206,9 @@ export default function AdminDashboardPage() {
       return;
     }
     setOrders((data ?? []) as unknown as OrderRecord[]);
-  };
+  }, []);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     if (!supabase) return;
     setLoadingProducts(true);
     setError("");
@@ -211,13 +222,26 @@ export default function AdminDashboardPage() {
       return;
     }
     setProducts((data ?? []) as unknown as ProductRecord[]);
-  };
+  }, []);
 
   useEffect(() => {
-    if (!authReady) return;
-    void fetchOrders();
-    void fetchProducts();
-  }, [authReady]);
+    if (!supabase) return;
+
+    let active = true;
+    supabase.auth.getUser().then(({ data, error: authError }) => {
+      if (!active) return;
+      if (authError || !data.user) {
+        router.replace("/admin/login");
+        return;
+      }
+      setAuthReady(true);
+      void fetchOrders();
+      void fetchProducts();
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchOrders, fetchProducts, router]);
 
   const logout = async () => {
     if (supabase) await supabase.auth.signOut();
@@ -270,15 +294,94 @@ export default function AdminDashboardPage() {
     setToast(`Order ${order.order_ref ?? ""} marked ${status}.`);
   };
 
+  const deleteOrder = async (order: OrderRecord) => {
+    if (!supabase) return;
+    if (order.id === undefined || order.id === null) {
+      setError("Order deletion failed: this order has no database ID.");
+      setToast("");
+      return;
+    }
+
+    const orderId = order.id;
+    const rowId = String(orderId);
+    const displayId = String(order.order_ref ?? orderId);
+    const customerName = order.customer_name?.trim() || "Unknown customer";
+    if (
+      !window.confirm(
+        `Delete order ${displayId} for ${customerName}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    setError("");
+    setToast("");
+    setDeletingOrderId(rowId);
+    const originalIndex = orders.findIndex((entry) => entry.id === orderId);
+    setOrders((current) => current.filter((entry) => entry.id !== orderId));
+
+    try {
+      const { error: deleteError } = await supabase
+        .from("orders")
+        .delete()
+        .eq("id", orderId);
+
+      if (deleteError) {
+        setOrders((current) => {
+          if (current.some((entry) => entry.id === orderId)) return current;
+          const restored = [...current];
+          restored.splice(Math.min(originalIndex, restored.length), 0, order);
+          return restored;
+        });
+        setError(`Order deletion failed: ${formatSupabaseError(deleteError)}`);
+        return;
+      }
+
+      setToast(`Order ${displayId} for ${customerName} was deleted.`);
+    } catch (deleteError) {
+      setOrders((current) => {
+        if (current.some((entry) => entry.id === orderId)) return current;
+        const restored = [...current];
+        restored.splice(Math.min(originalIndex, restored.length), 0, order);
+        return restored;
+      });
+      setError(
+        `Order deletion failed: ${
+          deleteError instanceof Error
+            ? deleteError.message
+            : formatSupabaseError(deleteError)
+        }`,
+      );
+    } finally {
+      setDeletingOrderId(null);
+    }
+  };
+
+  const clearSelectedImage = () => {
+    if (imagePreviewObjectUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewObjectUrlRef.current);
+      imagePreviewObjectUrlRef.current = null;
+    }
+    setImagePreviewUrl("");
+    setSelectedImage(null);
+  };
+
   const openAddProduct = () => {
     setEditingProduct(null);
+    clearSelectedImage();
     setProductForm(emptyProductForm);
     setProductModal("add");
+  };
+
+  const closeProductModal = () => {
+    setProductModal(null);
+    clearSelectedImage();
   };
 
   const openEditProduct = (product: ProductRecord) => {
     const sizes = parseSizes(product.sizes);
     setEditingProduct(product);
+    clearSelectedImage();
     setProductForm({
       name: String(product.name ?? ""),
       slug: String(product.slug ?? ""),
@@ -307,6 +410,42 @@ export default function AdminDashboardPage() {
     setProductModal("edit");
   };
 
+  const handleImageSelection = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    if (imagePreviewObjectUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewObjectUrlRef.current);
+    }
+    const previewUrl = URL.createObjectURL(file);
+    imagePreviewObjectUrlRef.current = previewUrl;
+    setImagePreviewUrl(previewUrl);
+    setToast("");
+    setSelectedImage(file);
+  };
+
+  const uploadSelectedImage = async () => {
+    if (!selectedImage) return;
+
+    setUploadingImage(true);
+    setToast("");
+    try {
+      const imageUrl = await uploadProductImage(selectedImage);
+      setProductForm((current) => ({ ...current, imageUrl }));
+      clearSelectedImage();
+      setToast("Photo uploaded. Save the product to apply it.");
+    } catch (uploadError) {
+      const message =
+        uploadError instanceof Error
+          ? uploadError.message
+          : formatSupabaseError(uploadError);
+      setToast(`Photo upload failed: ${message}`);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) return;
@@ -330,42 +469,58 @@ export default function AdminDashboardPage() {
 
     setSavingProduct(true);
     setToast("");
-    const payload = {
-      name,
-      slug,
-      category: productForm.category,
-      fragrance_family: productForm.fragranceFamily,
-      description: productForm.description.trim(),
-      top_notes: textArray(productForm.topNotes),
-      middle_notes: textArray(productForm.heartNotes),
-      base_notes: textArray(productForm.baseNotes),
-      image_url: productForm.imageUrl.trim() || null,
-      sizes,
-      in_stock: productForm.inStock,
-    };
+    try {
+      let imageUrl = productForm.imageUrl.trim();
+      if (selectedImage) {
+        imageUrl = await uploadProductImage(selectedImage);
+        setProductForm((current) => ({ ...current, imageUrl }));
+        clearSelectedImage();
+      }
+      const payload = {
+        name,
+        slug,
+        category: productForm.category,
+        fragrance_family: productForm.fragranceFamily,
+        description: productForm.description.trim(),
+        top_notes: textArray(productForm.topNotes),
+        middle_notes: textArray(productForm.heartNotes),
+        base_notes: textArray(productForm.baseNotes),
+        image_url: imageUrl || null,
+        sizes,
+        in_stock: productForm.inStock,
+      };
 
-    const request =
-      productModal === "edit" && editingProduct
-        ? supabase
-            .from("products")
-            .update(payload)
-            .or(
-              editingProduct.id !== undefined
-                ? `id.eq.${editingProduct.id}`
-                : `slug.eq.${editingProduct.slug}`,
-            )
-        : supabase.from("products").insert(payload);
-    const { error: saveError } = await request;
-    setSavingProduct(false);
+      const request =
+        productModal === "edit" && editingProduct
+          ? supabase
+              .from("products")
+              .update(payload)
+              .or(
+                editingProduct.id !== undefined
+                  ? `id.eq.${editingProduct.id}`
+                  : `slug.eq.${editingProduct.slug}`,
+              )
+          : supabase.from("products").insert(payload);
+      const { error: saveError } = await request;
 
-    if (saveError) {
-      setToast(`Product save failed: ${formatSupabaseError(saveError)}`);
-      return;
+      if (saveError) {
+        setToast(`Product save failed: ${formatSupabaseError(saveError)}`);
+        return;
+      }
+
+      setProductForm((current) => ({ ...current, imageUrl }));
+      closeProductModal();
+      setToast(productModal === "edit" ? "Product updated." : "Product added.");
+      await fetchProducts();
+    } catch (saveError) {
+      const message =
+        saveError instanceof Error
+          ? saveError.message
+          : formatSupabaseError(saveError);
+      setToast(`Product save failed: ${message}`);
+    } finally {
+      setSavingProduct(false);
     }
-
-    setProductModal(null);
-    setToast(productModal === "edit" ? "Product updated." : "Product added.");
-    await fetchProducts();
   };
 
   const toggleProductStock = async (product: ProductRecord) => {
@@ -413,6 +568,8 @@ export default function AdminDashboardPage() {
     setDeleteProduct(null);
     setToast("Product deleted.");
   };
+
+  const imagePreview = imagePreviewUrl || productForm.imageUrl.trim();
 
   if (!authReady) {
     return (
@@ -575,7 +732,7 @@ export default function AdminDashboardPage() {
                             <p className="text-[9px] uppercase tracking-[0.14em] text-[#777267]">Status</p>
                             <select
                               className="mt-1 h-10 w-full border border-white/10 bg-[#0F0F0F] px-3 text-xs outline-none"
-                              disabled={updatingId === id}
+                              disabled={updatingId === id || deletingOrderId === id}
                               onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}
                               value={orderStatuses.includes(status) ? status : "Pending"}
                             >
@@ -599,6 +756,20 @@ export default function AdminDashboardPage() {
                               WhatsApp
                             </a>
                           )}
+                          <button
+                            aria-label={`Delete order ${order.order_ref ?? id}`}
+                            className="flex h-11 items-center justify-center gap-2 border border-red-400/25 px-3 text-xs text-red-300 transition hover:border-red-400/50 hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={deletingOrderId === id || updatingId === id}
+                            onClick={() => void deleteOrder(order)}
+                            type="button"
+                          >
+                            {deletingOrderId === id ? (
+                              <LoaderCircle aria-hidden="true" className="animate-spin" size={14} />
+                            ) : (
+                              <Trash2 aria-hidden="true" size={14} />
+                            )}
+                            {deletingOrderId === id ? "Deleting..." : "Delete"}
+                          </button>
                         </div>
                       </div>
                     </article>
@@ -643,10 +814,13 @@ export default function AdminDashboardPage() {
                     <article className="overflow-hidden border border-white/10 bg-[#161616]" key={id}>
                       <div className="relative h-44 bg-[#0F0F0F]">
                         {product.image_url ? (
-                          <img
+                          <Image
                             alt={String(product.name ?? "Perfume")}
-                            className="h-full w-full object-cover"
+                            className="object-cover"
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                             src={String(product.image_url)}
+                            unoptimized
                           />
                         ) : (
                           <div className="grid h-full place-items-center text-[#777267]">
@@ -715,7 +889,9 @@ export default function AdminDashboardPage() {
 
       {productModal && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setProductModal(null);
+          if (event.target === event.currentTarget && !savingProduct && !uploadingImage) {
+            closeProductModal();
+          }
         }}>
           <section aria-modal="true" role="dialog" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto border border-white/10 bg-[#161616] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -725,7 +901,8 @@ export default function AdminDashboardPage() {
               <button
                 aria-label="Close"
                 className="grid h-9 w-9 place-items-center text-[#9E9A90] hover:text-[#F5F2EB]"
-                onClick={() => setProductModal(null)}
+                disabled={savingProduct || uploadingImage}
+                onClick={closeProductModal}
                 type="button"
               >
                 <X size={18} />
@@ -804,16 +981,84 @@ export default function AdminDashboardPage() {
                   />
                 </label>
               ))}
-              <label className="text-xs text-[#9E9A90] sm:col-span-2">
-                Image URL
+              <div className="space-y-3 text-xs text-[#9E9A90] sm:col-span-2">
+                <p>Product Photo</p>
+                <div className="relative h-44 overflow-hidden border border-white/10 bg-[#0F0F0F]">
+                  {imagePreview ? (
+                    <Image
+                      alt={`${productForm.name || "Product"} photo preview`}
+                      className="object-contain"
+                      fill
+                      sizes="(max-width: 640px) 100vw, 672px"
+                      src={imagePreview}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="grid h-full place-items-center text-[#777267]">
+                      <Box size={32} />
+                    </div>
+                  )}
+                  {(uploadingImage || (savingProduct && selectedImage !== null)) && (
+                    <div className="absolute inset-0 grid place-items-center bg-black/60 text-[#D4AF37]">
+                      <LoaderCircle aria-label="Uploading photo" className="animate-spin" size={28} />
+                    </div>
+                  )}
+                </div>
                 <input
-                  className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
-                  onChange={(event) => setProductForm((current) => ({ ...current, imageUrl: event.target.value }))}
-                  placeholder="https://..."
-                  type="url"
-                  value={productForm.imageUrl}
+                  accept="image/*"
+                  aria-label="Choose product photo"
+                  className="sr-only"
+                  onChange={handleImageSelection}
+                  ref={imageInputRef}
+                  type="file"
                 />
-              </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="flex min-h-11 items-center gap-2 border border-white/15 px-4 text-xs text-[#F5F2EB] transition hover:border-[#D4AF37]/60 disabled:opacity-60"
+                    disabled={savingProduct || uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                    type="button"
+                  >
+                    <ImagePlus size={15} />
+                    {imagePreview ? "Change Photo" : "Choose Photo"}
+                  </button>
+                  {selectedImage && (
+                    <button
+                      className="flex min-h-11 items-center gap-2 bg-[#D4AF37] px-4 text-xs font-bold text-[#0A0A0A] disabled:opacity-60"
+                      disabled={savingProduct || uploadingImage}
+                      onClick={() => void uploadSelectedImage()}
+                      type="button"
+                    >
+                      {uploadingImage && <LoaderCircle className="animate-spin" size={14} />}
+                      {uploadingImage ? "Uploading..." : "Upload Photo"}
+                    </button>
+                  )}
+                </div>
+                {selectedImage && (
+                  <p className="truncate text-[11px] text-[#9E9A90]">
+                    Selected: {selectedImage.name}
+                  </p>
+                )}
+                <p className="text-[11px] text-[#777267]">
+                  JPEG, PNG, or WebP · Maximum 5 MB
+                </p>
+                <label className="block text-xs text-[#9E9A90]">
+                  Image URL (optional fallback)
+                  <input
+                    className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
+                    onChange={(event) => {
+                      clearSelectedImage();
+                      setProductForm((current) => ({
+                        ...current,
+                        imageUrl: event.target.value,
+                      }));
+                    }}
+                    placeholder="https://..."
+                    type="url"
+                    value={productForm.imageUrl}
+                  />
+                </label>
+              </div>
               <label className="text-xs text-[#9E9A90]">
                 Base Price (PKR)
                 <input
@@ -846,18 +1091,25 @@ export default function AdminDashboardPage() {
               <div className="flex justify-end gap-2 sm:col-span-2">
                 <button
                   className="h-11 border border-white/10 px-4 text-xs text-[#9E9A90]"
-                  onClick={() => setProductModal(null)}
+                  disabled={savingProduct || uploadingImage}
+                  onClick={closeProductModal}
                   type="button"
                 >
                   Cancel
                 </button>
                 <button
                   className="flex h-11 items-center gap-2 bg-[#D4AF37] px-5 text-xs font-bold text-[#0A0A0A] disabled:opacity-60"
-                  disabled={savingProduct}
+                  disabled={savingProduct || uploadingImage}
                   type="submit"
                 >
                   {savingProduct && <LoaderCircle className="animate-spin" size={14} />}
-                  {productModal === "edit" ? "Save Changes" : "Add Perfume"}
+                  {savingProduct && selectedImage
+                    ? "Uploading & saving..."
+                    : savingProduct
+                      ? "Saving..."
+                      : productModal === "edit"
+                        ? "Save Changes"
+                        : "Add Perfume"}
                 </button>
               </div>
             </form>

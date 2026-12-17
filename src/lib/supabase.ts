@@ -51,6 +51,47 @@ export const supabase: SupabaseClient | null =
     ? createClient(supabaseUrl, supabaseAnonKey)
     : null;
 
+const PRODUCT_IMAGE_BUCKET = "product-images";
+const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024;
+const PRODUCT_IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export async function uploadProductImage(file: File): Promise<string> {
+  const extension = PRODUCT_IMAGE_EXTENSIONS[file.type];
+  if (!extension) {
+    throw new Error("Choose a JPEG, PNG, or WebP image.");
+  }
+  if (file.size === 0) {
+    throw new Error("The selected image is empty.");
+  }
+  if (file.size > MAX_PRODUCT_IMAGE_SIZE) {
+    throw new Error("Image must be 5 MB or smaller.");
+  }
+  if (!supabase) {
+    throw new Error("Supabase is not configured.");
+  }
+
+  const filePath = `${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .upload(filePath, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(`Image upload failed: ${formatSupabaseError(error)}`);
+  }
+
+  const { data } = supabase.storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
 const categories: PerfumeCategory[] = ["Men", "Women", "Unisex"];
 const families: FragranceFamily[] = [
   "Oud",
@@ -177,6 +218,7 @@ function mapRecord(record: Record<string, unknown>): Perfume | null {
     projection,
     prices,
     accent: String(record.accent ?? record.accent_color ?? "#9d6c3e"),
+    imageUrl: String(record.image_url ?? record.imageUrl ?? "").trim() || undefined,
     featured: record.featured === true,
     in_stock:
       record.in_stock === undefined

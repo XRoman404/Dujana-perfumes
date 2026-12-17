@@ -506,7 +506,9 @@ __turbopack_context__.s([
     "isSupabaseConfigured",
     ()=>isSupabaseConfigured,
     "supabase",
-    ()=>supabase
+    ()=>supabase,
+    "uploadProductImage",
+    ()=>uploadProductImage
 ]);
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$supabase$2f$supabase$2d$js$2f$dist$2f$index$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$locals$3e$__ = __turbopack_context__.i("[project]/node_modules/@supabase/supabase-js/dist/index.mjs [app-client] (ecmascript) <locals>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$perfumes$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/data/perfumes.ts [app-client] (ecmascript)");
@@ -533,6 +535,38 @@ function isValidSupabaseKey(value) {
 }
 const isSupabaseConfigured = isValidSupabaseUrl(supabaseUrl) && isValidSupabaseKey(supabaseAnonKey);
 const supabase = isSupabaseConfigured && supabaseUrl && supabaseAnonKey ? (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$supabase$2f$supabase$2d$js$2f$dist$2f$index$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$locals$3e$__["createClient"])(supabaseUrl, supabaseAnonKey) : null;
+const PRODUCT_IMAGE_BUCKET = "product-images";
+const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024;
+const PRODUCT_IMAGE_EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+};
+async function uploadProductImage(file) {
+    const extension = PRODUCT_IMAGE_EXTENSIONS[file.type];
+    if (!extension) {
+        throw new Error("Choose a JPEG, PNG, or WebP image.");
+    }
+    if (file.size === 0) {
+        throw new Error("The selected image is empty.");
+    }
+    if (file.size > MAX_PRODUCT_IMAGE_SIZE) {
+        throw new Error("Image must be 5 MB or smaller.");
+    }
+    if (!supabase) {
+        throw new Error("Supabase is not configured.");
+    }
+    const filePath = `${crypto.randomUUID()}.${extension}`;
+    const { error } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).upload(filePath, file, {
+        contentType: file.type,
+        upsert: false
+    });
+    if (error) {
+        throw new Error(`Image upload failed: ${formatSupabaseError(error)}`);
+    }
+    const { data } = supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(filePath);
+    return data.publicUrl;
+}
 const categories = [
     "Men",
     "Women",
@@ -643,6 +677,7 @@ function mapRecord(record) {
         projection,
         prices,
         accent: String(record.accent ?? record.accent_color ?? "#9d6c3e"),
+        imageUrl: String(record.image_url ?? record.imageUrl ?? "").trim() || undefined,
         featured: record.featured === true,
         in_stock: record.in_stock === undefined ? true : record.in_stock === true || record.in_stock === "true" || record.in_stock === 1 || record.in_stock === "1"
     };

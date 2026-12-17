@@ -1,6 +1,6 @@
 var R=require("../chunks/ssr/[turbopack]_runtime.js")("server/app/page.js")
-R.c("server/chunks/ssr/node_modules_17517sdcbxok4._.js")
-R.c("server/chunks/ssr/[root-of-the-server]__0haq3iqwa1_pa._.js")
+R.c("server/chunks/ssr/node_modules_0_ds7h3fwcj5h._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0vge__k1w3tde._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_server_0w4b5je1qr3k1._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_shared_lib_1dbjt6vv13e2e._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_lib_1vcnre3wcdv9d._.js")

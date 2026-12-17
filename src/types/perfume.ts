@@ -27,6 +27,7 @@ export interface Perfume {
   projection: "Intimate" | "Moderate" | "Strong" | "Powerful";
   prices: Record<SizeOption, number>;
   accent: string;
+  imageUrl?: string;
   featured?: boolean;
   in_stock?: boolean;
 }
