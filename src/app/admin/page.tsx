@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -24,6 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { FramelessPerfumeImage } from "@/components/FramelessPerfumeImage";
 import { formatPKR, getSizePrices } from "@/lib/currency";
 import {
   formatSupabaseError,
@@ -848,15 +848,18 @@ export default function AdminDashboardPage() {
                   const id = String(product.id ?? product.slug ?? "");
                   return (
                     <article className="overflow-hidden border border-white/10 bg-[#161616]" key={id}>
-                      <div className="relative h-44 bg-[#0F0F0F]">
+                      <div
+                        className="relative h-44 overflow-hidden"
+                        style={{
+                          background: "radial-gradient(ellipse at center, rgba(212, 175, 55, 0.08), transparent 70%), #0a0a0a",
+                        }}
+                      >
                         {product.image_url ? (
-                          <Image
+                          <FramelessPerfumeImage
                             alt={String(product.name ?? "Perfume")}
-                            className="object-cover"
-                            fill
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                             src={String(product.image_url)}
-                            unoptimized
+                            variant="card"
                           />
                         ) : (
                           <div className="grid h-full place-items-center text-[#777267]">
@@ -887,7 +890,8 @@ export default function AdminDashboardPage() {
                       </div>
                       <div className="p-4">
                         <p className="text-[9px] uppercase tracking-[0.14em] text-[#D4AF37]">
-                          {product.category ?? "Unisex"} · {product.fragrance_family ?? product.family ?? "Fresh"}
+                          {product.category && product.category !== "Unisex" && `${product.category} · `}
+                          {product.fragrance_family ?? product.family ?? "Fresh"}
                         </p>
                         <h3 className="mt-1 font-display text-2xl">{product.name}</h3>
                         <p className="mt-3 text-xs leading-5 text-[#9E9A90]">
@@ -989,9 +993,12 @@ export default function AdminDashboardPage() {
                 <select
                   className="mt-2 h-11 w-full border border-white/10 bg-[#0F0F0F] px-3 text-sm"
                   onChange={(event) => setProductForm((current) => ({ ...current, category: event.target.value as ProductForm["category"] }))}
-                  value={productForm.category}
+                  value={productForm.category === "Unisex" ? "" : productForm.category}
                 >
-                  {["Men", "Women", "Unisex", "Attar"].map((category) => (
+                  {productForm.category === "Unisex" && (
+                    <option disabled value="">Select category</option>
+                  )}
+                  {["Men", "Women", "Attar"].map((category) => (
                     <option key={category}>{category}</option>
                   ))}
                 </select>
@@ -1033,15 +1040,18 @@ export default function AdminDashboardPage() {
               ))}
               <div className="space-y-3 text-xs text-[#9E9A90] sm:col-span-2">
                 <p>Product Photo</p>
-                <div className="relative h-44 overflow-hidden border border-white/10 bg-[#0F0F0F]">
+                <div
+                  className="relative h-44 overflow-hidden"
+                  style={{
+                    background: "radial-gradient(ellipse at center, rgba(212, 175, 55, 0.08), transparent 70%), #0a0a0a",
+                  }}
+                >
                   {imagePreview ? (
-                    <Image
+                    <FramelessPerfumeImage
                       alt={`${productForm.name || "Product"} photo preview`}
-                      className="object-contain"
-                      fill
                       sizes="(max-width: 640px) 100vw, 672px"
                       src={imagePreview}
-                      unoptimized
+                      variant="card"
                     />
                   ) : (
                     <div className="grid h-full place-items-center text-[#777267]">

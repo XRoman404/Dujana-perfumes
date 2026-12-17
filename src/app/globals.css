@@ -81,11 +81,6 @@ button {
   animation: hero-bottle-float 6s ease-in-out infinite;
 }
 
-.hero-bottle-image {
-  -webkit-mask-image: radial-gradient(circle at center, rgb(0 0 0 / 100%) 40%, rgb(0 0 0 / 85%) 65%, transparent 95%);
-  mask-image: radial-gradient(circle at center, rgb(0 0 0 / 100%) 40%, rgb(0 0 0 / 85%) 65%, transparent 95%);
-}
-
 .product-image-stage::after {
   position: absolute;
   z-index: 1;
@@ -93,11 +88,6 @@ button {
   background: linear-gradient(180deg, transparent 64%, rgb(20 20 24 / 65%) 100%);
   content: "";
   pointer-events: none;
-}
-
-.product-card-image {
-  -webkit-mask-image: radial-gradient(circle at center, rgb(0 0 0 / 100%) 40%, rgb(0 0 0 / 85%) 65%, transparent 95%);
-  mask-image: radial-gradient(circle at center, rgb(0 0 0 / 100%) 40%, rgb(0 0 0 / 85%) 65%, transparent 95%);
 }
 
 .bottle-glass {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Clock3, Plus, X } from "lucide-react";
+import { FramelessPerfumeImage } from "@/components/FramelessPerfumeImage";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { useCart } from "@/context/CartContext";
 import { formatPKR, getSizePrices } from "@/lib/currency";
@@ -51,19 +52,32 @@ export function PerfumeDetailModal({
           <X size={17} />
         </button>
         <div
-          className="flex min-h-[260px] items-center justify-center md:min-h-[520px]"
+          className="relative flex min-h-[260px] items-center justify-center overflow-hidden md:min-h-[520px]"
           style={{
-            background: `radial-gradient(ellipse at 50% 58%, ${perfume.accent}40, transparent 53%), #171615`,
+            background: `radial-gradient(ellipse at 50% 58%, ${perfume.accent}40, transparent 53%), #0a0a0a`,
           }}
         >
-          <PerfumeBottle
-            accent={perfume.accent}
-            className="h-[255px] w-[190px] md:h-[340px] md:w-[240px]"
-            id={`detail-${perfume.id}`}
-          />
+          {perfume.imageUrl ? (
+            <FramelessPerfumeImage
+              alt={`${perfume.name} perfume`}
+              className="p-8"
+              sizes="(max-width: 768px) 100vw, 320px"
+              src={perfume.imageUrl}
+              variant="modal"
+            />
+          ) : (
+            <PerfumeBottle
+              accent={perfume.accent}
+              className="h-[255px] w-[190px] md:h-[340px] md:w-[240px]"
+              id={`detail-${perfume.id}`}
+            />
+          )}
         </div>
         <div className="p-6 sm:p-9">
-          <p className="eyebrow">{perfume.family} · {perfume.category}</p>
+          <p className="eyebrow">
+            {perfume.family}
+            {perfume.category !== "Unisex" && ` · ${perfume.category}`}
+          </p>
           <h2 className="mt-2 font-display text-4xl text-ivory" id="perfume-title">
             {perfume.name}
           </h2>

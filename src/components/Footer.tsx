@@ -1,4 +1,4 @@
-import { ArrowUpRight, Instagram, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, Instagram, MapPin, MessageCircle, Phone } from "lucide-react";
 
 export function Footer() {
   return (
@@ -34,11 +34,20 @@ export function Footer() {
           <div className="mt-4 flex flex-col gap-3 text-xs text-muted">
             <p className="flex items-start gap-2">
               <MapPin className="mt-0.5 shrink-0 text-gold" size={14} />
-              Karachi, Pakistan
+              Abu Dujana Perfume · Karachi
             </p>
-            <a className="flex items-center gap-2 transition hover:text-ivory" href="tel:+923000000000">
+            <a className="flex items-center gap-2 transition hover:text-ivory" href="tel:03133883038">
               <Phone className="text-gold" size={14} />
-              +92 300 0000000
+              03133883038
+            </a>
+            <a
+              className="flex items-center gap-2 transition hover:text-ivory"
+              href="https://wa.me/923133883038"
+              rel="noreferrer"
+              target="_blank"
+            >
+              <MessageCircle className="text-gold" size={14} />
+              WhatsApp · 03133883038
             </a>
             <a
               className="inline-flex items-center gap-2 transition hover:text-ivory"

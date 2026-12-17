@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { FramelessPerfumeImage } from "@/components/FramelessPerfumeImage";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { perfumes as fallbackPerfumes } from "@/data/perfumes";
 import { fetchCatalogProducts } from "@/lib/supabase";
@@ -35,7 +35,7 @@ export function Hero() {
     if (paused || slides.length < 2) return;
     const intervalId = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % slides.length);
-    }, 4000);
+    }, 5000);
     return () => window.clearInterval(intervalId);
   }, [paused, slides.length]);
 
@@ -137,14 +137,13 @@ export function Hero() {
                 >
                   {slide.imageUrl ? (
                     <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
-                      <Image
+                      <FramelessPerfumeImage
                         alt={`${slide.name} perfume bottle`}
-                        className="hero-bottle-image object-contain drop-shadow-2xl"
-                        fill
+                        className="hero-bottle-image"
                         loading={index === activeIndex ? "eager" : "lazy"}
                         sizes="(max-width: 768px) 165px, 260px"
                         src={slide.imageUrl}
-                        unoptimized
+                        variant="hero"
                       />
                     </div>
                   ) : (
@@ -170,29 +169,6 @@ export function Hero() {
               ))}
             </div>
           </div>
-          <button
-            aria-label="Previous featured perfume"
-            className="absolute left-0 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center border border-gold/50 bg-obsidian/80 text-gold backdrop-blur transition hover:bg-gold hover:text-obsidian sm:left-2 sm:h-12 sm:w-12"
-            onClick={showPrevious}
-            type="button"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            aria-label="Next featured perfume"
-            className="absolute right-0 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center border border-gold/50 bg-obsidian/80 text-gold backdrop-blur transition hover:bg-gold hover:text-obsidian sm:right-2 sm:h-12 sm:w-12"
-            onClick={showNext}
-            type="button"
-          >
-            <ChevronRight size={20} />
-          </button>
-          <a
-            aria-label="Scroll to collection"
-            className="absolute bottom-5 left-1/2 z-20 grid h-10 w-10 -translate-x-1/2 place-items-center rounded-full border border-white/15 bg-obsidian/50 text-gold transition hover:border-gold"
-            href="#collection"
-          >
-            <ArrowDown size={16} />
-          </a>
         </div>
       </div>
     </section>

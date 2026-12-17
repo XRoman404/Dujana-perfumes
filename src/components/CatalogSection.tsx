@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
+import { FramelessPerfumeImage } from "@/components/FramelessPerfumeImage";
 import { PerfumeBottle } from "@/components/PerfumeBottle";
 import { PerfumeDetailModal } from "@/components/PerfumeDetailModal";
 import { fetchCatalogProducts } from "@/lib/supabase";
@@ -15,7 +15,7 @@ import type {
   SizeOption,
 } from "@/types/perfume";
 
-const categories = ["All", "Men", "Women", "Unisex", "Attar"] as const;
+const categories = ["All", "Men", "Women", "Attar"] as const;
 const families = ["All", "Oud", "Woody", "Oriental", "Fresh", "Floral"] as const;
 export function CatalogSection() {
   const [perfumes, setPerfumes] = useState<Perfume[]>([]);
@@ -159,7 +159,7 @@ export function CatalogSection() {
         </div>
       ) : visiblePerfumes.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {visiblePerfumes.map((perfume, index) => {
+          {visiblePerfumes.map((perfume) => {
             const sizeOptions = getSizePrices(perfume.prices);
             const selectedSize =
               sizeOptions.find(
@@ -186,17 +186,13 @@ export function CatalogSection() {
                       Out of Stock
                     </span>
                   )}
-                  <span className="absolute right-4 top-4 z-10 text-[9px] uppercase tracking-[0.15em] text-white/40">
-                    No. 0{index + 1}
-                  </span>
                   {perfume.imageUrl ? (
-                    <Image
+                    <FramelessPerfumeImage
                       alt={`${perfume.name} perfume`}
-                      className="product-card-image z-0 object-contain p-6"
-                      fill
+                      className="p-5"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       src={perfume.imageUrl}
-                      unoptimized
+                      variant="card"
                     />
                   ) : (
                     <PerfumeBottle
@@ -210,7 +206,8 @@ export function CatalogSection() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-[9px] uppercase tracking-[0.16em] text-gold/80">
-                        {perfume.family} · {perfume.category}
+                        {perfume.family}
+                        {perfume.category !== "Unisex" && ` · ${perfume.category}`}
                       </p>
                       <h3 className="mt-1 font-display text-2xl text-ivory">
                         {perfume.name}
