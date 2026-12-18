@@ -61,39 +61,39 @@ export function Hero() {
   };
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/[0.06]">
+    <section className="relative isolate overflow-x-hidden overflow-y-hidden border-b border-white/[0.06]">
       <div className="hero-atmosphere absolute inset-0 -z-10" />
-      <div className="mx-auto grid min-h-[650px] max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 md:min-h-[690px] md:grid-cols-[1.05fr_.95fr] md:py-20">
-        <div className="relative z-10 max-w-2xl">
+      <div className="mx-auto flex min-h-[650px] w-full max-w-7xl flex-col items-center gap-8 px-5 pt-24 pb-14 text-center sm:px-8 sm:pt-28 sm:pb-16 lg:grid lg:min-h-[690px] lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:py-20 lg:text-left">
+        <div className="relative z-10 w-full min-w-0 max-w-2xl lg:w-auto lg:min-w-[auto]">
           <p className="eyebrow mb-6">Karachi-crafted · Made to linger</p>
-          <h1 className="font-display text-[3.55rem] font-medium leading-[0.94] tracking-[-0.035em] text-ivory sm:text-7xl lg:text-[5.5rem]">
+          <h1 className="max-w-full font-display text-[clamp(2.5rem,11vw,3.55rem)] font-medium leading-[0.94] tracking-[-0.035em] text-ivory sm:text-7xl lg:text-[5.5rem]">
             Fragrance,
             <br />
             with a lasting
             <br />
             <span className="italic text-gold">presence.</span>
           </h1>
-          <p className="mt-7 max-w-lg text-sm leading-7 text-muted sm:text-base">
+          <p className="mx-auto mt-7 max-w-lg text-sm leading-7 text-muted sm:text-base lg:mx-0">
             Discover a world of rich oud, luminous florals, and refined attars.
             Thoughtfully composed in Karachi, for the moments that become
             memories.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex w-full max-w-full flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:w-auto lg:flex-wrap lg:justify-start">
             <a
-              className="group inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-xs font-bold tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B]"
+              className="group inline-flex min-h-12 w-full max-w-full items-center justify-center gap-3 bg-gold px-4 text-xs font-bold tracking-[0.12em] text-obsidian transition hover:bg-[#E5C76B] sm:w-auto sm:px-6"
               href="#collection"
             >
               EXPLORE COLLECTION
               <ArrowUpRight size={16} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
             <a
-              className="inline-flex min-h-12 items-center gap-2 border border-white/15 px-5 text-xs tracking-[0.1em] text-ivory transition hover:border-gold/70 hover:text-gold"
+              className="inline-flex min-h-12 w-full max-w-full items-center justify-center gap-2 border border-white/15 px-5 text-xs tracking-[0.1em] text-ivory transition hover:border-gold/70 hover:text-gold sm:w-auto"
               href="#collection"
             >
               BEST SELLERS
             </a>
           </div>
-          <div className="mt-12 flex items-center gap-4 text-[10px] uppercase tracking-[0.2em] text-muted">
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-4 text-[10px] uppercase tracking-[0.2em] text-muted lg:flex-nowrap lg:justify-start">
             <span className="h-px w-10 bg-gold/60" />
             High oil concentration · Long-wearing
           </div>
@@ -102,14 +102,14 @@ export function Hero() {
         <div
           aria-label="Featured perfumes"
           aria-roledescription="carousel"
-          className="relative mx-auto flex h-[390px] w-full max-w-[500px] items-center justify-center sm:h-[480px]"
+          className="relative mx-auto flex h-[390px] w-full max-w-[320px] flex-col items-center justify-center text-center sm:h-[480px] sm:max-w-[360px] lg:max-w-[500px]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           role="region"
         >
-          <div className="absolute h-[300px] w-[300px] rounded-full border border-gold/10 sm:h-[390px] sm:w-[390px]" />
-          <div className="absolute h-[250px] w-[250px] rounded-full border border-gold/10 sm:h-[330px] sm:w-[330px]" />
-          <div className="absolute h-56 w-56 rounded-full bg-[#a06e34]/15 blur-[85px] sm:h-72 sm:w-72" />
+          <div className="absolute left-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-gold/10 sm:h-[390px] sm:w-[390px]" />
+          <div className="absolute left-1/2 top-1/2 h-[250px] w-[250px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-gold/10 sm:h-[330px] sm:w-[330px]" />
+          <div className="absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#a06e34]/15 blur-[85px] sm:h-72 sm:w-72" />
           <span className="absolute right-2 top-14 z-10 font-display text-sm italic text-gold/50 sm:right-4 sm:top-20">
             Extrait de parfum
           </span>
@@ -136,18 +136,18 @@ export function Hero() {
                   role="group"
                 >
                   {slide.imageUrl ? (
-                    <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
+                    <div className="relative z-10 mx-auto h-[230px] w-[165px] lg:h-[365px] lg:w-[260px]">
                       <FramelessPerfumeImage
                         alt={`${slide.name} perfume bottle`}
                         className="hero-bottle-image"
                         loading={index === activeIndex ? "eager" : "lazy"}
-                        sizes="(max-width: 768px) 165px, 260px"
+                        sizes="(max-width: 1023px) 165px, 260px"
                         src={slide.imageUrl}
                         variant="hero"
                       />
                     </div>
                   ) : (
-                    <div className="relative z-10 h-[230px] w-[165px] -translate-y-8 sm:h-[365px] sm:w-[260px] sm:translate-y-0">
+                    <div className="relative z-10 mx-auto h-[230px] w-[165px] lg:h-[365px] lg:w-[260px]">
                       <PerfumeBottle
                         accent={slide.accent}
                         className="hero-bottle-illustration h-full w-full"
@@ -155,8 +155,8 @@ export function Hero() {
                       />
                     </div>
                   )}
-                  <div className="absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap text-center sm:bottom-8 sm:left-auto sm:right-0 sm:translate-x-0 sm:border-l sm:border-gold/50 sm:pl-4 sm:text-left">
-                    <p className="font-display text-2xl text-ivory">
+                  <div className="absolute bottom-16 left-1/2 z-10 w-full -translate-x-1/2 px-2 text-center lg:bottom-8 lg:left-auto lg:right-0 lg:w-auto lg:translate-x-0 lg:border-l lg:border-gold/50 lg:pl-4 lg:text-left lg:whitespace-nowrap">
+                    <p className="font-display text-2xl leading-tight text-ivory lg:leading-normal">
                       {slide.name}
                     </p>
                     <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted">

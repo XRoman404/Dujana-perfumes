@@ -8,7 +8,7 @@ export default function HomePage() {
   return (
     <>
       <Navbar />
-      <main>
+      <main className="overflow-x-hidden lg:overflow-x-visible">
         <Hero />
         <CatalogSection />
         <BrandStorySection />
