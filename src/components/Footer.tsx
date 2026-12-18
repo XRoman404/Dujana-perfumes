@@ -34,7 +34,7 @@ export function Footer() {
           <div className="mt-4 flex flex-col gap-3 text-xs text-muted">
             <p className="flex items-start gap-2">
               <MapPin className="mt-0.5 shrink-0 text-gold" size={14} />
-              Abu Dujana Perfume · Karachi
+              Abu Dujana Perfume · Makkah Mall, Nawa Killi, Quetta
             </p>
             <a className="flex items-center gap-2 transition hover:text-ivory" href="tel:03133883038">
               <Phone className="text-gold" size={14} />
