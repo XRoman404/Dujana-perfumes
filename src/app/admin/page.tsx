@@ -24,12 +24,19 @@ import {
   X,
 } from "lucide-react";
 import { FramelessPerfumeImage } from "@/components/FramelessPerfumeImage";
+import { ReviewStars } from "@/components/ReviewStars";
 import { formatPKR, getSizePrices } from "@/lib/currency";
+import {
+  fetchAllReviews,
+  removeReview,
+  setReviewApproval,
+} from "@/lib/reviews";
 import {
   formatSupabaseError,
   supabase,
   uploadProductImage,
 } from "@/lib/supabase";
+import type { ProductReview } from "@/types/review";
 
 type OrderStatus = "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
 
@@ -147,6 +154,10 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+function shortSlugSuffix() {
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 6);
+}
+
 function cleanPakistanPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
   if (digits.startsWith("92")) return digits;
@@ -189,11 +200,15 @@ function getProductSizeEntries(product: ProductRecord): SizeEntry[] {
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [authReady, setAuthReady] = useState(() => !supabase);
-  const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
+  const [activeTab, setActiveTab] = useState<
+    "orders" | "products" | "reviews"
+  >("orders");
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [products, setProducts] = useState<ProductRecord[]>([]);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingReviews, setLoadingReviews] = useState(false);
   const [error, setError] = useState(() =>
     supabase ? "" : "Supabase is not configured.",
   );
@@ -210,6 +225,7 @@ export default function AdminDashboardPage() {
   const [savingProduct, setSavingProduct] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const [reviewActionId, setReviewActionId] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imagePreviewObjectUrlRef = useRef<string | null>(null);
 
@@ -253,6 +269,27 @@ export default function AdminDashboardPage() {
     setProducts((data ?? []) as unknown as ProductRecord[]);
   }, []);
 
+  const fetchReviews = useCallback(async () => {
+    if (!supabase) {
+      setLoadingReviews(false);
+      return;
+    }
+
+    setLoadingReviews(true);
+    setError("");
+    try {
+      setReviews(await fetchAllReviews());
+    } catch (loadError: unknown) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : `Unable to load reviews: ${formatSupabaseError(loadError)}`,
+      );
+    } finally {
+      setLoadingReviews(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!supabase) return;
 
@@ -271,6 +308,60 @@ export default function AdminDashboardPage() {
       active = false;
     };
   }, [fetchOrders, fetchProducts, router]);
+
+  const approveReview = async (review: ProductReview) => {
+    const rowId = String(review.id);
+    setReviewActionId(rowId);
+    setError("");
+    setToast("");
+
+    try {
+      await setReviewApproval(review.id, true);
+      setReviews((current) =>
+        current.map((entry) =>
+          entry.id === review.id ? { ...entry, is_approved: true } : entry,
+        ),
+      );
+      setToast("Review approved.");
+    } catch (updateError: unknown) {
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : `Unable to approve review: ${formatSupabaseError(updateError)}`,
+      );
+    } finally {
+      setReviewActionId(null);
+    }
+  };
+
+  const deleteReview = async (review: ProductReview) => {
+    if (
+      !window.confirm(
+        `Delete the review from ${review.customer_name}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    const rowId = String(review.id);
+    setReviewActionId(rowId);
+    setError("");
+    setToast("");
+
+    try {
+      await removeReview(review.id);
+      setReviews((current) => current.filter((entry) => entry.id !== review.id));
+      setToast("Review deleted.");
+    } catch (deleteError: unknown) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : `Unable to delete review: ${formatSupabaseError(deleteError)}`,
+      );
+    } finally {
+      setReviewActionId(null);
+    }
+  };
 
   const logout = async () => {
     if (supabase) await supabase.auth.signOut();
@@ -477,9 +568,10 @@ export default function AdminDashboardPage() {
   const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase) return;
+    const supabaseClient = supabase;
 
     const name = productForm.name.trim();
-    const slug = slugify(productForm.slug || name);
+    const baseSlug = slugify(productForm.slug || name);
     const sizes = productForm.sizes.map((size) => ({
       label: size.label.trim(),
       price: Number(size.price),
@@ -488,7 +580,7 @@ export default function AdminDashboardPage() {
 
     if (
       !name ||
-      !slug ||
+      !baseSlug ||
       sizes.length === 0 ||
       sizes.some(
         (size) => !size.label || !Number.isFinite(size.price) || size.price <= 0,
@@ -504,6 +596,39 @@ export default function AdminDashboardPage() {
     setSavingProduct(true);
     setToast("");
     try {
+      const { data: existingProducts, error: slugLookupError } = await supabaseClient
+        .from("products")
+        .select("id,slug");
+
+      if (slugLookupError) {
+        setToast(`Product save failed: ${formatSupabaseError(slugLookupError)}`);
+        return;
+      }
+
+      const editingId =
+        editingProduct?.id !== undefined ? String(editingProduct.id) : null;
+      const existingSlugs = new Set(
+        (existingProducts ?? [])
+          .filter(
+            (product) =>
+              editingId === null ||
+              String((product as Record<string, unknown>).id ?? "") !== editingId,
+          )
+          .map((product) =>
+            String((product as Record<string, unknown>).slug ?? "").trim(),
+          )
+          .filter(Boolean),
+      );
+
+      let slug = baseSlug;
+      if (existingSlugs.has(slug)) {
+        let suffix = 2;
+        while (existingSlugs.has(`${baseSlug}-${suffix}`)) {
+          suffix += 1;
+        }
+        slug = `${baseSlug}-${suffix}`;
+      }
+
       let imageUrl = productForm.imageUrl.trim();
       if (selectedImage) {
         imageUrl = await uploadProductImage(selectedImage);
@@ -526,18 +651,35 @@ export default function AdminDashboardPage() {
         in_stock: productForm.inStock,
       };
 
-      const request =
-        productModal === "edit" && editingProduct
-          ? supabase
+      const savePayload = async (payloadSlug: string) => {
+        const requestPayload = { ...payload, slug: payloadSlug };
+        return productModal === "edit" && editingProduct
+          ? supabaseClient
               .from("products")
-              .update(payload)
+              .update(requestPayload)
               .or(
                 editingProduct.id !== undefined
                   ? `id.eq.${editingProduct.id}`
                   : `slug.eq.${editingProduct.slug}`,
               )
-          : supabase.from("products").insert(payload);
-      const { error: saveError } = await request;
+          : supabaseClient.from("products").insert(requestPayload);
+      };
+
+      let saveResult = await savePayload(slug);
+      let saveError = saveResult.error;
+
+      if (
+        saveError &&
+        (String((saveError as { code?: unknown }).code ?? "") === "23505")
+      ) {
+        let randomSlug = `${baseSlug}-${shortSlugSuffix()}`;
+        while (existingSlugs.has(randomSlug)) {
+          randomSlug = `${baseSlug}-${shortSlugSuffix()}`;
+        }
+        slug = randomSlug;
+        saveResult = await savePayload(slug);
+        saveError = saveResult.error;
+      }
 
       if (saveError) {
         setToast(`Product save failed: ${formatSupabaseError(saveError)}`);
@@ -638,13 +780,16 @@ export default function AdminDashboardPage() {
 
       <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex border-b border-white/10">
-          {(["orders", "products"] as const).map((tab) => (
+          {(["orders", "products", "reviews"] as const).map((tab) => (
             <button
               className={`relative px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] ${
                 activeTab === tab ? "text-[#D4AF37]" : "text-[#9E9A90]"
               }`}
               key={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => {
+                setActiveTab(tab);
+                if (tab === "reviews") void fetchReviews();
+              }}
               type="button"
             >
               {tab}
@@ -814,7 +959,7 @@ export default function AdminDashboardPage() {
               </div>
             )}
           </section>
-        ) : (
+        ) : activeTab === "products" ? (
           <section>
             <div className="flex items-center justify-between">
               <div>
@@ -928,6 +1073,100 @@ export default function AdminDashboardPage() {
                             type="button"
                           >
                             <Trash2 size={12} />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : (
+          <section>
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-[#9E9A90]">
+                  Customer feedback
+                </p>
+                <h2 className="mt-1 font-display text-2xl">Reviews</h2>
+              </div>
+              <span className="text-xs text-[#9E9A90]">
+                {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+              </span>
+            </div>
+
+            {loadingReviews ? (
+              <div className="mt-5 space-y-3">
+                {[1, 2, 3].map((item) => (
+                  <div
+                    className="h-32 animate-pulse border border-white/5 bg-[#161616]"
+                    key={item}
+                  />
+                ))}
+              </div>
+            ) : reviews.length === 0 ? (
+              <div className="mt-5 border border-white/10 bg-[#161616] px-6 py-16 text-center text-sm text-[#9E9A90]">
+                No reviews found.
+              </div>
+            ) : (
+              <div className="mt-5 space-y-3">
+                {reviews.map((review) => {
+                  const rowId = String(review.id);
+                  const productName =
+                    products.find(
+                      (product) =>
+                        String(product.id ?? product.slug ?? "") ===
+                        review.product_id,
+                    )?.name ?? review.product_id;
+                  return (
+                    <article
+                      className="border border-white/10 bg-[#161616] p-4 sm:p-5"
+                      key={rowId}
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-sm font-medium text-[#F5F2EB]">
+                              {review.customer_name}
+                            </p>
+                            <ReviewStars rating={review.rating} />
+                            <span className="text-xs text-[#9E9A90]">
+                              {review.rating}/5
+                            </span>
+                          </div>
+                          <p className="mt-2 text-[10px] uppercase tracking-[0.12em] text-[#D4AF37]">
+                            {productName}
+                          </p>
+                          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#C9C5BC]">
+                            {review.comment}
+                          </p>
+                          <p className="mt-3 text-[10px] text-[#777267]">
+                            {new Date(review.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <button
+                            className="h-10 border border-[#D4AF37]/30 px-4 text-xs text-[#D4AF37] transition hover:bg-[#D4AF37]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={
+                              review.is_approved || reviewActionId !== null
+                            }
+                            onClick={() => void approveReview(review)}
+                            type="button"
+                          >
+                            {reviewActionId === rowId
+                              ? "Saving..."
+                              : review.is_approved
+                                ? "Approved"
+                                : "Approve"}
+                          </button>
+                          <button
+                            className="h-10 border border-red-400/25 px-4 text-xs text-red-300 transition hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={reviewActionId !== null}
+                            onClick={() => void deleteReview(review)}
+                            type="button"
+                          >
                             Delete
                           </button>
                         </div>

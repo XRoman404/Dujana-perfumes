@@ -17,6 +17,7 @@ export interface FragranceNote {
 
 export interface Perfume {
   id: string;
+  databaseId?: string;
   name: string;
   subtitle: string;
   description: string;

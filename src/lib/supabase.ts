@@ -100,8 +100,10 @@ const families: FragranceFamily[] = [
   "Floral",
 ];
 export function formatSupabaseError(error: unknown): string {
+  console.error("Supabase error:", error);
+
   if (!error || typeof error !== "object") {
-    return "Unknown Supabase error";
+    return "An unexpected database error occurred. Please try again.";
   }
 
   const details = error as {
@@ -109,18 +111,27 @@ export function formatSupabaseError(error: unknown): string {
     code?: unknown;
     details?: unknown;
   };
-  const message =
-    typeof details.message === "string" ? details.message : "Unknown error";
   const code =
     typeof details.code === "string" || typeof details.code === "number"
       ? String(details.code)
       : null;
-  const detail =
-    typeof details.details === "string" ? details.details : null;
+  const message =
+    typeof details.message === "string" ? details.message.toLowerCase() : "";
 
-  return [message, code ? `code=${code}` : null, detail ? `details=${detail}` : null]
-    .filter(Boolean)
-    .join(" | ");
+  if (code === "23505" || message.includes("duplicate") || message.includes("unique")) {
+    return "A record with this value already exists. Please use a unique value.";
+  }
+  if (code === "23503") {
+    return "This record is still linked to other data and cannot be removed.";
+  }
+  if (code === "42501" || code === "401" || code === "403") {
+    return "You do not have permission to complete this action.";
+  }
+  if (code?.startsWith("PGRST")) {
+    return "The request could not be completed. Please try again.";
+  }
+
+  return "An unexpected database error occurred. Please try again.";
 }
 
 function textArray(value: unknown): string[] {
@@ -149,6 +160,7 @@ function numberValue(...values: unknown[]): number {
 
 function mapRecord(record: Record<string, unknown>): Perfume | null {
   const id = String(record.slug ?? record.id ?? record.perfume_id ?? "").trim();
+  const databaseId = String(record.id ?? "").trim();
   const name = String(record.name ?? record.title ?? "").trim();
   if (!id || !name) return null;
 
@@ -219,6 +231,7 @@ function mapRecord(record: Record<string, unknown>): Perfume | null {
 
   return {
     id,
+    databaseId: databaseId || undefined,
     name,
     subtitle: String(record.subtitle ?? ""),
     description: String(record.description ?? ""),
